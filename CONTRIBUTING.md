@@ -12,6 +12,12 @@ Thank you for helping. Please read this first.
 
 ## Setup
 
+Turn on the pre-commit check once, so a commit with a real credential is blocked:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ```bash
 npm install
 npm run icons          # regenerate icons from assets/logo.svg

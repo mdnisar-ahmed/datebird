@@ -34,7 +34,7 @@ function textOf(dir) {
 
 test("public build: login helper only, minimal permissions", () => {
   const m = manifestOf(publicDir);
-  assert.deepEqual(m.permissions, ["storage"]);
+  assert.deepEqual(m.permissions, ["storage", "offscreen", "tts"], "login helper, announcements only");
   assert.equal(m.content_scripts.some((cs) => cs.world === "MAIN"), false, "no page hook");
   assert.equal(m.content_scripts[0].js.includes("content/checker.js"), false);
   assert.equal(m.content_scripts[0].js.includes("content/scheduler.js"), false);
@@ -66,7 +66,7 @@ test("public build: feature flags are all off", () => {
 
 test("personal build: everything, including alarms and the page hook", () => {
   const m = manifestOf(personalDir);
-  assert.deepEqual(m.permissions, ["storage", "alarms", "notifications"]);
+  assert.deepEqual(m.permissions, ["storage", "alarms", "notifications", "offscreen", "tts"]);
   assert.equal(m.content_scripts.some((cs) => cs.world === "MAIN"), true);
   for (const rel of AUTOMATION) {
     assert.equal(fs.existsSync(path.join(personalDir, rel)), true, `${rel} must be in the personal build`);

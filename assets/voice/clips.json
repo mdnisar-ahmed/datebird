@@ -1,0 +1,80 @@
+{
+  "format": "m4a, mono, 64 kbps, peak-normalised",
+  "clips": [
+    {
+      "file": "login-ready.m4a",
+      "text": "Datebird here. The login page is ready.",
+      "recorded": false
+    },
+    {
+      "file": "good-news-dates-found.m4a",
+      "text": "Good news! Dates found in",
+      "recorded": false
+    },
+    {
+      "file": "earliest.m4a",
+      "text": "Earliest:",
+      "recorded": false
+    },
+    {
+      "file": "loc-chennai.m4a",
+      "text": "Chennai",
+      "recorded": false
+    },
+    {
+      "file": "loc-hyderabad.m4a",
+      "text": "Hyderabad",
+      "recorded": false
+    },
+    {
+      "file": "loc-kolkata.m4a",
+      "text": "Kolkata",
+      "recorded": false
+    },
+    {
+      "file": "loc-mumbai.m4a",
+      "text": "Mumbai",
+      "recorded": false
+    },
+    {
+      "file": "loc-new-delhi.m4a",
+      "text": "New Delhi",
+      "recorded": false
+    },
+    {
+      "file": "no-dates.m4a",
+      "text": "No dates in your location right now.",
+      "recorded": false
+    },
+    {
+      "file": "timeout.m4a",
+      "text": "The portal didn't respond.",
+      "recorded": false
+    },
+    {
+      "file": "signed-in-again.m4a",
+      "text": "You're signed in again.",
+      "recorded": false
+    },
+    {
+      "file": "session-expired.m4a",
+      "text": "Your session has expired.",
+      "recorded": false
+    },
+    {
+      "file": "portal-error.m4a",
+      "text": "The portal showed an error.",
+      "recorded": false
+    },
+    {
+      "file": "human-check.m4a",
+      "text": "The portal wants a human check. Please tick the box.",
+      "recorded": false
+    },
+    {
+      "file": "window-1min.m4a",
+      "text": "Release window starts in one minute.",
+      "recorded": false
+    }
+  ]
+}

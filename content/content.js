@@ -366,23 +366,12 @@
     setTimeout(() => panel.btn.classList.remove("db-pulse"), 3000);
   }
 
-  function playChime() {
-    pulsePanel();
-    let audio;
+  // Announcements (I2): the service worker plays them, so they work when the tab is in the background.
+  // "Datebird here. The login page is ready." is the login-ready event.
+  function sayVoice(event, params) {
     try {
-      audio = new Audio(chrome.runtime.getURL("assets/chime.m4a"));
-    } catch (err) {
-      console.warn(LOG, "Could not load chime:", err);
-      return;
-    }
-    audio.play().catch(() => {
-      // Browsers block sound until the user interacts with the page.
-      // Play on the first click or key press instead.
-      toast("Click anywhere on this page to hear the login chime.");
-      const once = () => audio.play().catch(() => {});
-      document.addEventListener("pointerdown", once, { once: true, capture: true });
-      document.addEventListener("keydown", once, { once: true, capture: true });
-    });
+      chrome.runtime.sendMessage({ type: "db:voice", event, params: params || {} }).catch(() => {});
+    } catch (err) { /* the page is closing */ }
   }
 
   // ---------- Filling ----------
@@ -614,7 +603,7 @@
 
     const user = await waitFor(() => document.querySelector(SEL.signIn.username));
     if (!user) return;
-    if (settings.playLoginChime) playChime();
+    sayVoice("loginReady", {});
 
     const recovery = await isRecoveryTab();
     const flow = recovery ? null : await sendToSW({ type: "db:flow-check" });

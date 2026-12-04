@@ -20,6 +20,9 @@ jobs:
 
       - run: npm ci
 
+      - name: No credentials, .env files or exports in the repo
+        run: node scripts/check-secrets.mjs --all
+
       - name: Test
         run: npm test
 

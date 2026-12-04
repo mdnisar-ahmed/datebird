@@ -257,6 +257,7 @@
   function tickClock() {
     if (els.clock) els.clock.textContent = F.formatClock(new Date());
     renderWindowLine();
+    checkReadiness();
     // Rate-limit countdown: shown while the back-off runs.
     const b = settings && settings.backoff;
     if (b && b.until > Date.now() && els.status) {
@@ -415,6 +416,7 @@
       PAUSED_PORTAL: "Paused: portal problem",
       PAUSED_TIMEOUT: "Paused: no response from portal",
       PAUSED_USER: "Paused: all automation is off",
+      PAUSED_HUMAN_CHECK: "Waiting for you to complete the human check",
       NOT_OWNER: "Another schedule tab is running checks"
     };
     let text = labels[d.state] || d.state;
@@ -452,6 +454,20 @@
   function setRing(fraction, label) {
     if (els.ringFill) els.ringFill.setAttribute("stroke-dashoffset", String(RING_LEN * (1 - fraction)));
     if (els.pillText) els.pillText.textContent = label;
+  }
+
+  // ---------- Readiness reminder (I2, personal build) ----------
+  // One minute before a release window: a voice line and a notification. No portal request is made.
+  let readinessFor = 0;
+  function checkReadiness() {
+    const rw = settings && settings.releaseWindows;
+    const w = schedDetail && schedDetail.windows;
+    if (!rw || !rw.enabled || !rw.readinessReminder || !w || w.inWindow || !w.nextStart) return;
+    const left = w.nextStart - Date.now();
+    if (left > 0 && left <= 60 * 1000 && readinessFor !== w.nextStart) {
+      readinessFor = w.nextStart;
+      chrome.runtime.sendMessage({ type: "db:readiness" }).catch(() => {});
+    }
   }
 
   // ---------- Found slot: alarm and pause (Phase 8) ----------

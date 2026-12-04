@@ -33,9 +33,9 @@
     PAUSED_PORTAL: "PAUSED_PORTAL",
     PAUSED_TIMEOUT: "PAUSED_TIMEOUT",
     PAUSED_USER: "PAUSED_USER",
+    PAUSED_HUMAN_CHECK: "PAUSED_HUMAN_CHECK",
     NOT_OWNER: "NOT_OWNER"
   };
-  const AUTO_RECOVERY_AFTER_TIMEOUTS = 2;          // consecutive timeouts before an automatic recovery window
   const AUTO_RECOVERY_MIN_GAP_MS = 5 * 60 * 1000;  // at most one automatic recovery window per 5 minutes
   const OWNER_RETRY_MS = 5000;
   const POLL_MS = 1000;                 // re-read the reasons while paused or idle
@@ -215,6 +215,7 @@
         return config.pause.reason === "found" ? STATE.PAUSED_FOUND : STATE.PAUSED_PORTAL;
       }
       if (config.backoff && config.backoff.until > at) return STATE.PAUSED_RATE_LIMIT;
+      if (deps.humanCheck && deps.humanCheck()) return STATE.PAUSED_HUMAN_CHECK; // Cloudflare-style check: never worked around
       if (timedOut) return STATE.PAUSED_TIMEOUT;
       return null;
     }
@@ -288,11 +289,13 @@
         const name = prettyName(sel, guid);
         status("Portal not responding (timeout). Session may have expired. Refresh it, then check again.", "warn");
         deps.emit("db:timeout", { active: true, location: code, name, count: timeouts });
-        if (config.announceIssues && deps.announce) {
-          deps.announce(`Check timed out for ${name}. Open the recovery window to refresh the session.`);
-        }
-        if (config.recovery && config.recovery.autoOpen && deps.requestRecovery &&
-            timeouts >= AUTO_RECOVERY_AFTER_TIMEOUTS && now() - lastAutoRecoveryAt >= AUTO_RECOVERY_MIN_GAP_MS) {
+        // I3: the recovery window opens by itself only after a timeout, and only when the setting is on.
+        const rec = config.recovery || {};
+        const after = Math.max(1, Math.min(3, Number(rec.timeoutsBeforeOpen) || 1));
+        const willOpen = !!(rec.autoOpenOnTimeout && deps.requestRecovery && timeouts >= after &&
+          now() - lastAutoRecoveryAt >= AUTO_RECOVERY_MIN_GAP_MS);
+        if (deps.announce) deps.announce("timeout", { name, open: willOpen });
+        if (willOpen) {
           lastAutoRecoveryAt = now();
           deps.requestRecovery(true);
         }
@@ -434,6 +437,10 @@
         status("A session recovery is running. Wait for it to finish.", "warn");
         return false;
       }
+      if (deps.humanCheck && deps.humanCheck()) {
+        status("The portal wants a human check. Complete it in the portal, then press Check Now.", "warn");
+        return false; // nothing is requested while a human check shows
+      }
       if (!owner) {
         status("Another schedule tab is running checks. Use that tab.", "warn");
         return false;
@@ -534,7 +541,7 @@
       timeouts = 0;
       deps.emit("db:timeout", { active: false });
       status("Session refreshed ✓ Press Check Now", "success");
-      if (deps.announce) deps.announce("Session refreshed");
+      if (deps.announce) deps.announce("signedIn", {});
       cancelWait();
       ensureLoop();
     }

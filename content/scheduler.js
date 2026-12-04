@@ -24,16 +24,14 @@
         resolve(false);
       }
     }),
-    // Spoken announcements (only when the user turned them on, checked by the caller or here).
-    announce: (text) => {
+    // Announcements (I2): the service worker plays them. The line depends on the event and the setting.
+    announce: (event, params) => {
       try {
-        if (!("speechSynthesis" in window)) return;
-        S.getSettings().then((settings) => {
-          if (!settings.announceIssues) return;
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-        });
-      } catch (err) { /* speech is optional */ }
+        chrome.runtime.sendMessage({ type: "db:voice", event, params: params || {} }).catch(() => {});
+      } catch (err) { /* the page is closing */ }
     },
+    // A Cloudflare-style check is showing on this page (human-check.js): checks stop until it is gone.
+    humanCheck: () => !!window.DB_HUMAN_CHECK,
     requestRecovery: (auto) => {
       try { chrome.runtime.sendMessage({ type: "db:open-recovery", auto: !!auto }); } catch (err) { /* closing */ }
     },

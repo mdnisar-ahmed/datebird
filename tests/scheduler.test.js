@@ -395,7 +395,7 @@ test("14. a timeout stops the automatic checks: no further checks, and the state
 
 // ---------- 15–16. Recovery window: after two timeouts, only when the setting is on, at most every 5 minutes ----------
 
-async function timeoutRig(autoOpen) {
+async function timeoutRig(autoOpen, timeoutsBeforeOpen = 1) {
   let opened = 0;
   const rig = await setup({
     start: at(20, 0),
@@ -403,13 +403,13 @@ async function timeoutRig(autoOpen) {
     release: false,
     latency: () => 1000,
     outcome: () => ({ kind: "timeout", dates: [] }),
-    extra: { recovery: { autoOpen } },
+    extra: { recovery: { autoOpenOnTimeout: autoOpen, timeoutsBeforeOpen } },
     hooks: { requestRecovery: () => { opened++; } }
   });
   return { ...rig, opened: () => opened };
 }
 
-test("15. auto-open off: two timeouts open nothing", async () => {
+test("15. auto-open off (I3): two timeouts open nothing", async () => {
   const { clock, core, opened } = await timeoutRig(false);
   core.checkNow("last");
   await clock.run(at(20, 0) + 3000);
@@ -418,8 +418,8 @@ test("15. auto-open off: two timeouts open nothing", async () => {
   assert.equal(opened(), 0);
 });
 
-test("16. auto-open on: opens after the 2nd timeout in a row, then not again within 5 minutes, and again after 5 minutes", async () => {
-  const { clock, core, opened } = await timeoutRig(true);
+test("16. open after 2 timeouts (I3): opens after the 2nd timeout in a row, then not again within 5 minutes, and again after 5 minutes", async () => {
+  const { clock, core, opened } = await timeoutRig(true, 2);
   core.checkNow("last");
   await clock.run(at(20, 0) + 3000);
   assert.equal(opened(), 0, "not after one timeout");
@@ -433,6 +433,38 @@ test("16. auto-open on: opens after the 2nd timeout in a row, then not again wit
   core.checkNow("last");
   await clock.run(at(20, 0) + 6 * 60000 + 3000);
   assert.equal(opened(), 2, "after 5 minutes, the next timeout may open one again");
+});
+
+test("17. open after 1 timeout (the default, I3): the first timeout opens the window", async () => {
+  const { clock, core, opened } = await timeoutRig(true, 1);
+  core.checkNow("last");
+  await clock.run(at(20, 0) + 3000);
+  assert.equal(opened(), 1);
+});
+
+// ---------- 18. Human check (I3): checks stop, nothing is opened, nothing is worked around ----------
+
+test("18. human check (I3): while it shows, no check runs and no window opens; it resumes only from a new Check Now", async () => {
+  let human = false;
+  let opened = 0;
+  let calls = 0;
+  const rig = await setup({
+    start: at(20, 0),
+    windows: [{ start: 26, duration: 1 }],
+    release: true,
+    latency: () => 100,
+    outcome: () => { calls++; return { kind: "none", dates: [] }; },
+    extra: { recovery: { autoOpenOnTimeout: true, timeoutsBeforeOpen: 1 } },
+    hooks: { humanCheck: () => human, requestRecovery: () => { opened++; } }
+  });
+  human = true;
+  rig.core.checkNow("last");
+  await rig.clock.run(at(20, 0) + 5000);
+  assert.equal(calls, 0, "no check while the human check shows");
+  assert.equal(opened, 0, "no recovery window opens for a human check");
+  human = false;
+  await rig.clock.run(at(20, 0) + 10000);
+  assert.equal(calls, 0, "clearing it does not start checks by itself outside a release window");
 });
 
 // ---------- Fixture sanity: the tests really use the core ----------

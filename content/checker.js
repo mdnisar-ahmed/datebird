@@ -17,7 +17,7 @@
   const netListeners = new Set();
   window.addEventListener("message", (event) => {
     if (event.source !== window || !event.data || event.data.db !== "net") return;
-    const msg = { url: event.data.url, status: event.data.status, t: Date.now() };
+    const msg = { url: event.data.url, status: event.data.status, t: Date.now(), startedAt: event.data.startedAt || 0 };
     netListeners.forEach((fn) => fn(msg));
   });
 
@@ -62,6 +62,13 @@
   }
 
   // Which portal error is showing: "rateLimit", "sdh", "sessionExpired" or null.
+  // Announcements go to the service worker, which plays them (I2). Never throws.
+  function sayVoice(event, params) {
+    try {
+      chrome.runtime.sendMessage({ type: "db:voice", event, params: params || {} }).catch(() => {});
+    } catch (err) { /* the page is closing */ }
+  }
+
   // Reads the error box text when its selector is set. Otherwise reads the page text, but only
   // when the page is short, because error pages are short and normal pages are not.
   function pageErrorKind() {
@@ -125,7 +132,11 @@
         resolve(kind);
       };
 
+      // When the appointment request is known, the page must have answered that request (sent after the
+      // change) before the calendar or the no-slots message counts. A redraw alone is not an answer.
+      let requestSeen = false;
       const check = () => {
+        if (SEL.appointmentRequestPattern && !requestSeen) return;
         if (settled || !mutated) return;
         const portalState = pageErrorKind();
         if (portalState) return finish(portalState);
@@ -139,12 +150,15 @@
       };
 
       const onNet = (msg) => {
-        if (msg.t < changedAt) return;
+        // Only a request that was SENT after the location change can answer this check. An older request
+        // that finishes late (after its own timeout) must not end this wait.
+        if (msg.startedAt < changedAt) return;
         if (!SEL.appointmentRequestPattern) {
           console.log(LOG, "Request after location change (set appointmentRequestPattern to this URL):", msg.url, msg.status);
           return;
         }
         if (!SEL.appointmentRequestPattern.test(msg.url)) return;
+        requestSeen = true;
         mutated = true;
         scheduleCheck(400);
         // The request finished but the page shows neither dates nor a message: treat as no dates.
@@ -159,6 +173,7 @@
 
       obs = new MutationObserver(() => {
         if (changedAt && Date.now() < changedAt) return;
+        if (SEL.appointmentRequestPattern && !requestSeen) return; // a redraw alone is not an answer
         mutated = true;
         scheduleCheck(250);
       });
@@ -234,6 +249,7 @@
       status(`${code}: rate limited (1015).`, "error");
     } else if (kind === "sdh") {
       status("Portal failed (SDH). Try recovery, then check again.", "warn");
+      sayVoice("portalError", {});
       await S.saveSettings({ pause: { paused: true, reason: "sdh", location: code, dates: [], at: Date.now() } });
     } else if (kind === "sessionExpired") {
       status("Session expired. Automatic checks paused until you sign in again.", "warn");
@@ -256,6 +272,7 @@
       status(`${code}: no response (timed out)`, "warn");
       return "timeout";
     }
+    if (outcome.kind === "none" && source === "manual") sayVoice("noDates", { loc: code });
     if (outcome.kind === "none") status(`${code}: no dates in range`, "info");
     else if (!inRange.length) status(`${code}: no dates in range (${outcome.dates.length} outside your range)`, "info");
     else status(`${code}: ${inRange.length} dates in range!`, "success");
@@ -333,6 +350,7 @@
   // Pause automation, highlight the date, notify, and start the alarm and flash.
   async function onFound(guid, code, dates) {
     const settings = await S.getSettings();
+    sayVoice("datesFound", { loc: code, date: dates.slice().sort()[0] });
     await S.saveSettings({ pause: { paused: true, reason: "found", location: code, dates, at: Date.now() } });
     console.log(LOG, `Slot found in ${code}: ${dates.join(", ")}. Automatic checks paused.`);
 

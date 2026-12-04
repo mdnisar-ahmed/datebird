@@ -37,7 +37,7 @@ function replaceIn(file, pairs) {
 }
 
 rmrf(OUT);
-for (const dir of ["background", "content", "popup", "shared", "assets", "icons"]) {
+for (const dir of ["background", "content", "popup", "shared", "assets", "icons", "offscreen"]) {
   copyDir(path.join(ROOT, dir), path.join(OUT, dir));
 }
 

@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Datebird",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Datebird keeps watch on the U.S. visa scheduling portal for you: quick sign-in, location checks and instant alerts.",
   "permissions": [
     "storage",
     "alarms",
-    "notifications"
+    "notifications",
+    "offscreen",
+    "tts"
   ],
   "background": {
     "service_worker": "background/service-worker.js"
@@ -53,6 +55,7 @@
         "content/scheduler.js",
         "content/schedule-panel.js",
         "content/waiting-room.js",
+        "content/human-check.js",
         "content/content.js"
       ],
       "all_frames": true,

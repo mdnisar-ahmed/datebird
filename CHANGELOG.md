@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Security questions: the portal's 15 questions, matched by text. Apostrophes (straight or curly) and spacing no longer matter.
+- Announcements in a human voice: recorded clips when they are bundled, otherwise the system voice; a per-event on/off list with ▶ Test buttons; repeats within 10 seconds are dropped; they play from an offscreen document, so they work in the background.
+- Recovery window opens by itself only after a check timeout (1, 2 or 3 timeouts in a row). Login redirects, expired sessions, error pages and human checks never open it by themselves; the panel shows the Open recovery window button and announces the problem.
+- Human check (Cloudflare-style "are you human"): checks stop, the portal tab comes to the front, the title flashes, and the panel says what to do. Datebird never clicks, solves or hides it.
+- Readiness reminder one minute before a release window (personal build): a voice line and a notification; no portal request.
+- Repository: secrets check (`scripts/check-secrets.mjs`) in CI, the release workflow and an optional pre-commit hook; SECURITY.md; CI workflow.
+
 ## 0.1.0 (unreleased)
 
 First public version, renamed from "Visa Quick Login" to Datebird.

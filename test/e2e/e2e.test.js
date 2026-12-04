@@ -418,3 +418,129 @@ test("H5. no slot requests while recovery is in progress, and none right after i
     await H.close(ctx);
   }
 });
+
+// ---------- I. Part I: timeout-only recovery, human checks, announcements ----------
+
+async function sessionState(sw) {
+  return sw.evaluate(async () => (await chrome.storage.session.get("dbSession")).dbSession || {});
+}
+async function voiceLog(sw) {
+  return sw.evaluate(async () => (await chrome.storage.session.get("voiceLog")).voiceLog || []);
+}
+
+test("I-A. recovery opens by itself only after the set number of timeouts (2 here), and never for anything else", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.mockReset();
+    await H.mockSet({ latencyMs: 30000, slots: "", error: "none" });
+    await H.seed(sw, {
+      locations: { enabled: [GUID.HYD] },
+      releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) },
+      recovery: { autoOpenOnTimeout: true, timeoutsBeforeOpen: 2 }
+    });
+    const page = await H.openSchedule(ctx);
+    await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
+    await H.clickPanel(page, ".db-check");
+    await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-timeout").hidden), { timeout: 60000, message: "first timeout" });
+    await sleep(3000);
+    assert.ok(!(await sessionState(sw)).recovery, "one timeout: no window opens by itself");
+    await H.clickPanel(page, ".db-timeout-retry");
+    await H.waitUntil(async () => { const s = await sessionState(sw); return !!(s.recovery || s.lastAutoRecoveryAt); }, { timeout: 60000, message: "the automatic recovery window after the 2nd timeout" });
+    const log = await voiceLog(sw);
+    assert.ok(log.some((e) => e.event === "timeout"), "the timeout is announced");
+  } finally {
+    await H.mockSet({ latencyMs: 0 });
+    await H.close(ctx);
+  }
+});
+
+test("I-B. session expired: no recovery window opens by itself; the panel shows the button and the session is announced", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.mockReset();
+    await H.mockSet({ latencyMs: 0, slots: "", error: "session" });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+    const page = await H.openSchedule(ctx);
+    await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
+    await H.clickPanel(page, ".db-check");
+    await H.waitUntil(async () => (await H.readSettings(sw)).pause?.reason === "session", { timeout: 30000, message: "session pause" });
+    await sleep(5000);
+    assert.ok(!(await sessionState(sw)).recovery, "no recovery window opened by itself");
+    const shown = await H.panelEval(page, (root) => {
+      const b = root.querySelector(".db-recovery");
+      return !!b && !b.hidden;
+    });
+    assert.equal(shown, true, "the panel shows the Open recovery window button");
+    assert.ok((await voiceLog(sw)).some((e) => e.event === "sessionLost"), "the session loss is announced");
+  } finally {
+    await H.mockSet({ error: "none" });
+    await H.close(ctx);
+  }
+});
+
+test("I-C. a human check: nothing is requested while it shows, no window opens, nothing clicks it; clearing it does not start checks outside a window", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.mockReset();
+    await H.mockSet({ latencyMs: 0, slots: "" });
+    await H.seed(sw, {
+      locations: { enabled: [GUID.HYD] },
+      releaseWindows: { enabled: true, checkEverySeconds: 10, windows: farWindow(0) },
+      recovery: { autoOpenOnTimeout: true, timeoutsBeforeOpen: 1 }
+    });
+    const page = await H.openSchedule(ctx);
+    await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
+    await H.mockSet({ challenge: "on" });
+    await H.waitUntil(() => page.evaluate(() => !!document.getElementById("cf-overlay")), { timeout: 15000, message: "the challenge overlay" });
+    await H.waitUntil(() => H.panelText(page, ".db-sched").then((t) => /human check/i.test(t)), { timeout: 15000, message: "the panel says a human check is showing" });
+    const before = (await H.slotCalls()).calls.length;
+    await H.clickPanel(page, ".db-check");
+    await sleep(20000);
+    assert.equal((await H.slotCalls()).calls.length, before, "no slot requests while the human check shows");
+    assert.ok(!(await sessionState(sw)).recovery, "no recovery window for a human check");
+    const clicks = (await H.mockCalls()).calls.filter((c) => c.type === "challengeClick");
+    assert.equal(clicks.length, 0, "the extension never clicked the human check");
+    assert.ok((await voiceLog(sw)).some((e) => e.event === "humanCheck"), "the human check is announced");
+
+    // The user completes the check (the test plays the user). Automatic checks stay stopped outside a window.
+    await H.patchSettings(sw, { releaseWindows: { enabled: false } });
+    await page.click("#cf-box");
+    await H.waitUntil(() => H.panelText(page, ".db-status").then((t) => /Thanks/.test(t)), { timeout: 15000, message: "Thanks message" });
+    const afterClear = (await H.slotCalls()).calls.length;
+    await sleep(8000);
+    assert.equal((await H.slotCalls()).calls.length, afterClear, "nothing runs by itself after the check clears");
+    await H.clickPanel(page, ".db-check");
+    await H.waitUntil(async () => (await H.slotCalls()).calls.length === afterClear + 1, { timeout: 20000, message: "one check after Check Now" });
+  } finally {
+    await H.mockSet({ challenge: "off" });
+    await H.close(ctx);
+  }
+});
+
+test("I-D. voice queue: two 'dates found' announcements within 10 seconds play once; after 10 seconds, the next one plays", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.seed(sw, {});
+    const extId = sw.url().split("/")[2];
+    const ext = await ctx.newPage();
+    await ext.goto(`chrome-extension://${extId}/popup/popup.html`);
+    const send = () => ext.evaluate(() => chrome.runtime.sendMessage({ type: "db:voice", event: "datesFound", params: { loc: "HYD", date: "2027-03-05" } }));
+    await sw.evaluate(() => chrome.storage.session.remove("voiceLog"));
+    await send();
+    await send();
+    await sleep(6000);
+    const once = (await voiceLog(sw)).filter((e) => e.event === "datesFound" && !e.test).length;
+    assert.equal(once, 1, "the duplicate within 10 seconds is dropped");
+    await sleep(6000);
+    await send();
+    await sleep(2000);
+    const later = (await voiceLog(sw)).filter((e) => e.event === "datesFound" && !e.test).length;
+    assert.equal(later, 2, "after 10 seconds the next announcement plays");
+  } finally {
+    await H.close(ctx);
+  }
+});

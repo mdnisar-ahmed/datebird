@@ -73,7 +73,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHA
 
 ## Feedback
 
-Found a bug or have an idea? [Send feedback](https://github.com/mdnisar-ahmed/datebird/issues/new/choose). Do not include your username, password or security answers.
+Found a bug or have an idea? [Open an issue](https://github.com/mdnisar-ahmed/datebird/issues/new/choose), or share ideas in the [Discussions Feedback category](https://github.com/mdnisar-ahmed/datebird/discussions). Do not include your username, password or security answers.
+
+Security problems: see [SECURITY.md](SECURITY.md). Report them privately, not in an issue.
 
 ## License
 

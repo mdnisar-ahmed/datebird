@@ -106,14 +106,6 @@
         <div id="panel-login" class="tab-panel" role="tabpanel">
           <label class="setting-row">
             <span>
-              <strong>Play audio when login page loads</strong>
-              <small>Announces when the normal visa login page opens, including after leaving the waiting room.</small>
-            </span>
-            <input type="checkbox" data-setting="playLoginChime">
-          </label>
-
-          <label class="setting-row">
-            <span>
               <strong>Show Fill Credentials button on login page</strong>
               <small>Shows the panel on the sign-in and security pages. Pressing Fill Credentials starts the login.</small>
             </span>
@@ -180,22 +172,105 @@
 
           <label class="setting-row">
             <span>
-              <strong>Auto-open recovery window</strong>
-              <small>Opens a separate portal window automatically after 2 timeouts in a row, or on a login redirect. You may still need to complete a step manually. Shared with Advanced → Recovery.</small>
+              <strong>Auto-open recovery window on timeout</strong>
+              <small>When a check gets no response, Datebird opens a small window to refresh your session. It never opens for anything else.</small>
             </span>
-            <input type="checkbox" data-setting="recovery.autoOpen">
+            <input type="checkbox" data-setting="recovery.autoOpenOnTimeout">
           </label>
 
-          <label class="setting-row">
+          <div class="setting-row sub-option">
             <span>
-              <strong>Announce check issues</strong>
-              <small>Speaks a check timeout and a refreshed session.</small>
+              <strong>Open after this many timeouts in a row</strong>
+              <small>At most one automatic window every 5 minutes.</small>
             </span>
-            <input type="checkbox" data-setting="announceIssues">
-          </label>
+            <select data-setting="recovery.timeoutsBeforeOpen" data-depends-on="recovery.autoOpenOnTimeout" class="select-input">
+              <option value="1">1 timeout</option>
+              <option value="2">2 timeouts</option>
+              <option value="3">3 timeouts</option>
+            </select>
+          </div>
         </div>
 
         <div id="panel-notify" class="tab-panel hidden" role="tabpanel">
+          <h3 class="section-header">Voice</h3>
+          <label class="setting-row">
+            <span>
+              <strong>Voice style</strong>
+              <small>Recorded voice plays bundled clips when they are included; otherwise the system voice is used.</small>
+            </span>
+            <select data-setting="voice.style" class="select-input">
+              <option value="recorded">Recorded voice</option>
+              <option value="system">System voice</option>
+              <option value="chime">Chime only</option>
+            </select>
+          </label>
+
+          <div class="setting-row">
+            <span>
+              <strong>Volume</strong>
+              <small id="voiceVolumeLabel">80%</small>
+            </span>
+            <input type="range" min="0" max="100" step="5" data-setting="voice.volume" class="range-input">
+          </div>
+
+          <h3 class="section-header">Announcements</h3>
+
+          <div class="voice-row" data-voice-event="loginReady">
+            <strong>Login page is ready</strong>
+            <small>"Datebird here. The login page is ready."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="loginReady">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.loginReady">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="datesFound">
+            <strong>Dates found in your range</strong>
+            <small>"Good news! Dates found in Hyderabad. Earliest: March fifth."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="datesFound">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.datesFound">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="noDates">
+            <strong>No dates (manual check)</strong>
+            <small>"No dates in Hyderabad right now."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="noDates">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.noDates">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="timeout">
+            <strong>Check timed out</strong>
+            <small>"The portal didn't respond. Opening the recovery window."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="timeout">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.timeout">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="signedIn">
+            <strong>Session refreshed</strong>
+            <small>"You're signed in again."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="signedIn">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.signedIn">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="sessionLost">
+            <strong>Session expired</strong>
+            <small>"Your session has expired. Press Open recovery window to sign in again."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="sessionLost">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.sessionLost">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="portalError">
+            <strong>Portal error page</strong>
+            <small>"The portal showed an error. Press Open recovery window to refresh it."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="portalError">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.portalError">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="humanCheck">
+            <strong>Human check showing</strong>
+            <small>"The portal wants a human check. Please tick the box."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="humanCheck">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.humanCheck">
+          </div>
+          <div class="voice-row" data-personal data-voice-event="windowSoon">
+            <strong>Release window in 1 minute</strong>
+            <small>"Release window starts in one minute."</small>
+            <button type="button" class="btn btn-small voice-test" data-voice-test="windowSoon">▶ Test</button>
+            <input type="checkbox" data-setting="voice.events.windowSoon">
+          </div>
+
+          <div data-personal>
           <div id="pauseBox" class="pause-box hidden">
             <p id="pauseText"></p>
             <button id="resumeBtn" type="button" class="btn btn-primary btn-block">Resume checks</button>
@@ -235,6 +310,7 @@
 
           <button id="testNotifyBtn" type="button" class="btn btn-outline btn-block test-btn">Test notification</button>
           <p id="testHint" class="soon"></p>
+          </div>
         </div>
 
         <div id="panel-advanced" class="tab-panel hidden" role="tabpanel">
@@ -243,16 +319,6 @@
             <p>Follow the visa portal's current terms and usage limits. This extension does not solve or bypass CAPTCHAs, waiting rooms, authentication, or rate limits.</p>
           </div>
 
-
-          <h3 class="section-header">Recovery</h3>
-
-          <label class="setting-row">
-            <span>
-              <strong>Auto-open recovery window on session loss</strong>
-              <small>Opens a small window to sign in again. It fills and clicks sign-in only inside that window, and closes after the home page loads.</small>
-            </span>
-            <input type="checkbox" data-setting="recovery.autoOpen">
-          </label>
 
           <h3 class="section-header">Release Window Checks</h3>
 
@@ -268,6 +334,13 @@
           </div>
 
           <div class="release-box">
+          <label class="setting-row">
+            <span>
+              <strong>Readiness reminder 60 s before a window</strong>
+              <small>A voice line and a desktop notification. No portal request is made.</small>
+            </span>
+            <input type="checkbox" data-setting="releaseWindows.readinessReminder">
+          </label>
           <div id="releaseRows" class="release-rows"></div>
           <button id="addWindowBtn" type="button" class="link add-window">+ Add new interval</button>
           <p id="releaseError" class="error hidden"></p>

@@ -18,7 +18,7 @@ const CODE_OF = {
   "4a6bf614-b0db-ec11-a7b4-001dd80234f6": "DEL"
 };
 
-const state = { latencyMs: 0, slots: {}, error: "none", booking: "success", session: "valid" };
+const state = { latencyMs: 0, slots: {}, error: "none", booking: "success", session: "valid", challenge: false };
 let calls = [];
 let inFlight = 0;
 let maxInFlight = 0;
@@ -29,6 +29,7 @@ function reset() {
   state.error = "none";
   state.booking = "success";
   state.session = "valid";
+  state.challenge = false;
   calls = [];
   inFlight = 0;
   maxInFlight = 0;
@@ -55,12 +56,12 @@ function serveFile(res, file) {
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, "not found", "text/plain");
     const ext = path.extname(file);
-    const type = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css" }[ext] || "application/octet-stream";
+    const type = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json" }[ext] || "application/octet-stream";
     send(res, 200, data, type);
   });
 }
 
-const PAGES = { "/login.html": "login.html", "/security.html": "security.html", "/en-US/": "home.html", "/schedule.html": "schedule.html", "/schedule.js": "schedule.js" };
+const PAGES = { "/login.html": "login.html", "/security.html": "security.html", "/en-US/": "home.html", "/schedule.html": "schedule.html", "/schedule.js": "schedule.js", "/security-pool.json": "../security-pool.json" };
 
 function handle(req, res) {
   const u = new URL(req.url, `http://localhost:${PORT}`);
@@ -73,10 +74,20 @@ function handle(req, res) {
     if (u.searchParams.has("error")) state.error = u.searchParams.get("error");
     if (u.searchParams.has("booking")) state.booking = u.searchParams.get("booking");
     if (u.searchParams.has("session")) state.session = u.searchParams.get("session");
+    if (u.searchParams.has("challenge")) state.challenge = u.searchParams.get("challenge") === "on";
     return send(res, 200, { ok: true, state });
   }
   if (u.pathname === "/__mock/reset") {
     reset();
+    return send(res, 200, { ok: true });
+  }
+  // The human-check overlay on the schedule page polls this. Clicking its checkbox is recorded.
+  if (u.pathname === "/__mock/challenge") {
+    return send(res, 200, { challenge: state.challenge });
+  }
+  if (u.pathname === "/__mock/challenge-click") {
+    calls.push({ type: "challengeClick", start: now, end: now });
+    state.challenge = false;
     return send(res, 200, { ok: true });
   }
   if (u.pathname === "/__mock/calls") {

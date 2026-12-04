@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a commit that contains a real credential, a .env file or an export (I4).
+# Turn it on once: git config core.hooksPath .githooks
+node scripts/check-secrets.mjs --staged

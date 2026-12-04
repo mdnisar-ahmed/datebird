@@ -17,7 +17,10 @@ const COMMON = [
   "assets/logo.svg", "assets/chime.m4a",
   "icons/icon-16.png", "icons/icon-32.png", "icons/icon-48.png", "icons/icon-128.png",
   "onboarding/onboarding.html", "onboarding/onboarding.js", "onboarding/onboarding.css",
-  "docs/privacy.html"
+  "docs/privacy.html",
+  "shared/voice.js", "background/voice-queue.js",
+  "offscreen/offscreen.html", "offscreen/offscreen.js",
+  "assets/voice/README.md", "assets/voice/clips.json"
 ];
 const FONTS = ["assets/fonts"];
 
@@ -25,14 +28,14 @@ const FONTS = ["assets/fonts"];
 const AUTOMATION = [
   "shared/timing.js", "shared/windows.js", "shared/scheduler-core.js",
   "content/checker.js", "content/scheduler.js", "content/schedule-panel.js",
-  "content/waiting-room.js", "content/page-hook.js"
+  "content/waiting-room.js", "content/page-hook.js", "content/human-check.js"
 ];
 
 const TARGETS = {
   public: {
     features: { automation: false, automaticLogin: false },
     serviceWorker: "background/service-worker-public.js",
-    permissions: ["storage"],
+    permissions: ["storage", "offscreen", "tts"],
     contentJs: ["shared/questions.js", "shared/defaults.js", "shared/features.js", "shared/storage.js",
       "shared/selectors.js", "shared/locations.js", "shared/format.js", "content/content.js"],
     pageHook: false
@@ -40,7 +43,7 @@ const TARGETS = {
   personal: {
     features: { automation: true, automaticLogin: true },
     serviceWorker: "background/service-worker.js",
-    permissions: ["storage", "alarms", "notifications"],
+    permissions: ["storage", "alarms", "notifications", "offscreen", "tts"],
     contentJs: null, // taken from the source manifest
     pageHook: true
   }
@@ -91,6 +94,7 @@ function build(target, outDir) {
   const contentJs = cfg.contentJs || manifest.content_scripts[0].js;
   manifest.content_scripts = manifest.content_scripts.filter((cs) => cs.world !== "MAIN" || cfg.pageHook);
   manifest.content_scripts[0].js = contentJs;
+  // Clips are fetched by the service worker and played by the offscreen document (same extension).
   if (target === "public") {
     manifest.description = "Datebird: quick sign-in helper for the U.S. visa scheduling portal.";
   }

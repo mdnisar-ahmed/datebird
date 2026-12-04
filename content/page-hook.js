@@ -7,8 +7,9 @@
   if (window.__dbHook) return;
   window.__dbHook = true;
 
-  function report(url, status) {
-    window.postMessage({ db: "net", url: String(url || ""), status: status }, "*");
+  // startedAt: when the request was sent. The checker only counts requests sent after a location change.
+  function report(url, status, startedAt) {
+    window.postMessage({ db: "net", url: String(url || ""), status: status, startedAt: startedAt || 0 }, "*");
   }
 
   // Wrap fetch: return the same promise, so the caller gets exactly what it would have got.
@@ -16,8 +17,9 @@
   if (typeof originalFetch === "function") {
     window.fetch = function (input, init) {
       const url = typeof input === "string" ? input : (input && input.url) || "";
+      const startedAt = Date.now();
       const promise = originalFetch.apply(this, arguments);
-      promise.then((res) => report(url, res.status), () => report(url, 0));
+      promise.then((res) => report(url, res.status, startedAt), () => report(url, 0, startedAt));
       return promise;
     };
   }
@@ -30,7 +32,8 @@
     return originalOpen.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function () {
-    this.addEventListener("loadend", () => report(this.__dbUrl, this.status));
+    const startedAt = Date.now();
+    this.addEventListener("loadend", () => report(this.__dbUrl, this.status, startedAt));
     return originalSend.apply(this, arguments);
   };
 

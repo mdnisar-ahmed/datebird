@@ -8,7 +8,7 @@ require(path + "defaults.js"); require(path + "storage.js");
 const S = globalThis.DB_STORAGE; const assert = require("assert");
 (async () => {
   let s = await S.getSettings();
-  assert.equal(s.fillOnLoad, false, "fill on load is off by default"); assert.equal(s.showLoginButton, true); assert.equal(s.playLoginChime, false);
+  assert.equal(s.fillOnLoad, false, "fill on load is off by default"); assert.equal(s.showLoginButton, true); assert.equal(s.voice.events.loginReady, true, "login page announcement is on by default (I2)");
   assert.equal(s.autoSubmit, undefined);
   // old install where the user turned auto-submit off
   mem.settings = { autoSubmit: false };
@@ -19,9 +19,9 @@ const S = globalThis.DB_STORAGE; const assert = require("assert");
   mem.settings = { autoSubmit: true };
   assert.equal((await S.getSettings()).autoClickSignIn, true);
   // saving a checkbox keeps the rest
-  await S.saveSettings({ playLoginChime: true });
+  await S.saveSettings({ voice: { events: { loginReady: true } } });
   s = await S.getSettings();
-  assert.equal(s.playLoginChime, true); assert.equal(s.autoClickSignIn, true);
+  assert.equal(s.voice.events.loginReady, true); assert.equal(s.autoClickSignIn, true);
   assert.equal("autoSubmit" in mem.settings, false, "legacy key removed on save");
   // Part F: retired page-load keys are removed on read.
   mem.settings = { autoFillCredentials: true, autoClickSignInRecoveryOnly: true, autoSubmit: true };

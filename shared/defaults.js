@@ -10,7 +10,6 @@
     masterPause: false,
 
     // Login Page tab
-    playLoginChime: false,               // chime when the sign-in page appears
     showLoginButton: true,               // the Fill Credentials panel on login pages
     fillOnLoad: false,                   // fill the login form on page load (normal tabs)
     autoClickSignIn: true,               // click Sign In after Fill Credentials (or in a flow)
@@ -48,7 +47,8 @@
       windows: [
         { start: 26, duration: 2 },
         { start: 56, duration: 2 }
-      ]
+      ],
+      readinessReminder: true              // personal build: voice and notification one minute before a window
     },
 
     // Get Notified tab (Phase 8): how a found slot is announced
@@ -69,14 +69,29 @@
       at: 0
     },
 
-    // Recovery window (Phase 9): a small popup the extension opens to log back in.
-    // Off by default. Opens only when the session is lost.
+    // Recovery window (I3). It opens by itself ONLY after a check timeout, and only when this is on.
+    // It never opens for a login redirect, an expired session, an error page, or a human check.
     recovery: {
-      autoOpen: false                    // open the recovery window after 2 timeouts in a row, or on a login redirect (at most every 5 min)
+      autoOpenOnTimeout: true,           // "When a check gets no response, Datebird opens a small window to refresh your session."
+      timeoutsBeforeOpen: 1              // 1, 2 or 3 timeouts in a row
     },
 
-    // Schedule Page tab: speak check timeouts and a refreshed session (speechSynthesis)
-    announceIssues: false,
+    // Announcements (I2). Recorded clips when they are bundled, otherwise the system voice.
+    voice: {
+      style: "recorded",                 // "recorded" | "system" | "chime"
+      volume: 80,                        // 0–100
+      events: {
+        loginReady: true,
+        datesFound: true,
+        noDates: false,
+        timeout: true,
+        signedIn: true,
+        sessionLost: true,
+        portalError: true,
+        humanCheck: true,
+        windowSoon: true
+      }
+    },
 
     // Rate-limit back-off (Phase 9): after a 1015 error, automatic checks wait until `until`.
     // `level` grows while errors repeat within an hour (15, 30, then 60 minutes).
@@ -131,6 +146,21 @@
       if (a.intervalUnit === undefined) a.intervalUnit = "minutes";
       delete a.intervalMinutes;
       out.assist = a;
+    }
+    // I2/I3: the login chime became the "login page is ready" announcement, and the recovery
+    // switch became "open on timeout". The old announceIssues switch is replaced by the voice events.
+    if ("playLoginChime" in out) {
+      const v = isPlainObject(out.voice) ? { ...out.voice } : {};
+      v.events = { ...(v.events || {}), loginReady: out.playLoginChime === true ? true : (v.events && v.events.loginReady !== undefined ? v.events.loginReady : true) };
+      out.voice = v;
+      delete out.playLoginChime;
+    }
+    delete out.announceIssues;
+    if (isPlainObject(out.recovery) && "autoOpen" in out.recovery) {
+      const r = { ...out.recovery };
+      if (r.autoOpenOnTimeout === undefined) r.autoOpenOnTimeout = r.autoOpen === true;
+      delete r.autoOpen;
+      out.recovery = r;
     }
     if (!("autoSubmit" in out)) return out;
     if (out.autoSubmit === false) {

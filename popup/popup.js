@@ -364,6 +364,43 @@
     $("clearHistBtn").addEventListener("click", onClearHistory);
     $("resumeBtn").addEventListener("click", resumeFromPopup);
     document.querySelector('[data-setting="notify.volume"]').addEventListener("input", setVolumeLabel);
+    wireVoiceTests();
+  }
+
+  // ---------- Voice (I2): ▶ Test buttons and the volume label ----------
+
+  // Sample details for each event, so the test line reads like a real one.
+  const VOICE_SAMPLES = {
+    datesFound: { loc: "HYD", date: "2027-03-05" },
+    noDates: { loc: "HYD" },
+    timeout: { open: true }
+  };
+
+  function setVoiceVolumeLabel() {
+    const slider = document.querySelector('[data-setting="voice.volume"]');
+    const label = $("voiceVolumeLabel");
+    if (slider && label) label.textContent = slider.value + "%";
+  }
+
+  function wireVoiceTests() {
+    document.querySelector('[data-setting="voice.volume"]')?.addEventListener("input", setVoiceVolumeLabel);
+    document.querySelectorAll("[data-voice-test]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const style = document.querySelector('[data-setting="voice.style"]').value;
+        const volume = Number(document.querySelector('[data-setting="voice.volume"]').value);
+        btn.disabled = true;
+        try {
+          await chrome.runtime.sendMessage({
+            type: "db:voice-test", event: btn.dataset.voiceTest,
+            params: VOICE_SAMPLES[btn.dataset.voiceTest] || {}, style, volume
+          });
+        } catch (err) {
+          console.warn(LOG, "Voice test failed:", err);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
   }
 
   // ---------- Settings checkboxes ----------
@@ -671,6 +708,7 @@
   function setVolumeLabel() {
     const slider = document.querySelector('[data-setting="notify.volume"]');
     if (slider) $("volumeLabel").textContent = slider.value + "%";
+    setVoiceVolumeLabel();
   }
 
   // Test: a desktop notification (if on) and a short alarm burst (if on). Runs from the click, so sound is allowed.
@@ -852,10 +890,12 @@
   function applyBuildFeatures() {
     const F = window.DB_FEATURES || { automation: false };
     if (F.automation) return;
-    for (const key of ["history", "waiting", "schedule", "notify", "advanced"]) {
+    // Alerts stays: it holds the voice settings. Everything personal inside it is removed below.
+    for (const key of ["history", "waiting", "schedule", "advanced"]) {
       document.querySelector('.db-rail [data-tab="' + key + '"]')?.remove();
       document.getElementById("panel-" + key)?.remove();
     }
+    for (const el of document.querySelectorAll("[data-personal]")) el.remove();
     // Automatic sign-in, security answers and home refresh are personal-build features.
     for (const key of ["fillOnLoad", "autoFillSecurityAnswers", "autoClickSecurityContinue", "stayLoggedIn", "sessionRefreshMinutes"]) {
       document.querySelector('[data-setting="' + key + '"]')?.closest(".setting-row")?.remove();

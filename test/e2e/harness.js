@@ -15,10 +15,7 @@ const PROFILE = {
   applicantName: "Test Applicant",
   username: "testuser01",
   password: "Test@1234",
-  securityQuestions: [
-    { question: "What was the first company that you worked for?", answer: "Acme" },
-    { question: "In what city or town was your first job?", answer: "Pune" }
-  ],
+  securityQuestions: require("../mock-portal/security-pool.json"),
   dateRange: { start: "2027-03-01", end: "2027-03-31" },
   createdAt: "2026-12-01T00:00:00.000Z",
   updatedAt: "2026-12-01T00:00:00.000Z"

@@ -3,28 +3,32 @@
 <head><meta charset="utf-8"><title>Security questions</title></head>
 <body>
   <h1>Security Questions</h1>
-  <div id="kb">
-    <div>
-      <p id="kbq2aReadOnly">What was the first company that you worked for?</p>
-      <input id="kba2_response" type="password" autocomplete="off">
-    </div>
-    <div>
-      <p id="kbq3ReadOnly">In what city or town was your first job?</p>
-      <input id="kba3_response" type="password" autocomplete="off">
-    </div>
-  </div>
+  <div id="kb"></div>
   <p id="err" role="alert"></p>
   <button id="continue" type="button" aria-label="Continue">Continue</button>
   <script>
-    // ?order=swap shows the questions in the other order (the extension must match by text).
-    if (new URLSearchParams(location.search).get("order") === "swap") {
+    // Shows two random questions from the pool on every load (the pool is in /security-pool.json).
+    // ?order=swap shows them in the other order; the extension must match by text.
+    fetch("/security-pool.json").then(function (r) { return r.json(); }).then(function (pool) {
+      var picks = pool.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+      if (new URLSearchParams(location.search).get("order") === "swap") picks.reverse();
       var kb = document.getElementById("kb");
-      kb.insertBefore(kb.children[1], kb.children[0]);
-    }
+      picks.forEach(function (item, i) {
+        var n = i + 2;
+        var wrap = document.createElement("div");
+        wrap.innerHTML = '<p id="kbq' + n + 'ReadOnly"></p><input id="kba' + n + '_response" type="password" autocomplete="off">';
+        wrap.querySelector("p").textContent = item.question;
+        wrap.dataset.answer = item.answer;
+        kb.appendChild(wrap);
+      });
+    });
     document.getElementById("continue").addEventListener("click", function () {
-      var a2 = document.getElementById("kba2_response").value.trim();
-      var a3 = document.getElementById("kba3_response").value.trim();
-      if (a2 === "Acme" && a3 === "Pune") {
+      var ok = true;
+      document.querySelectorAll("#kb > div").forEach(function (div) {
+        var input = div.querySelector("input");
+        if (input.value.trim() !== div.dataset.answer) ok = false;
+      });
+      if (ok) {
         document.cookie = "db_login=1; path=/"; // the session is valid again
         location.href = "/en-US/";
       }

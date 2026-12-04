@@ -76,7 +76,15 @@
     submitButton: null,
 
     // TODO (booking step): the time radio buttons. Used only to tell you where to go next.
-    timeSlotRadio: null
+    timeSlotRadio: null,
+
+    // Human check (I3): a Cloudflare-style "are you human" page. Detection only. Datebird never
+    // clicks, solves, hides or retries it.
+    humanCheck: {
+      titleText: /just a moment/i,
+      iframe: 'iframe[src*="challenges.cloudflare.com"]',
+      text: /verify you are human/i
+    }
   };
 
   const api = { SELECTORS };

@@ -3,7 +3,8 @@
 //  - which schedule tab owns the check scheduler (one owner, so checks never run twice);
 //  - notifications, session loss and recovery, and the rate-limit back-off state.
 // It does NOT start slot checks. The check scheduler (content/scheduler.js) does, in one tab.
-importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/storage.js", "../shared/windows.js");
+importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/storage.js", "../shared/windows.js",
+  "../shared/voice.js", "voice-queue.js");
 
 (function () {
   const LOG = "[Datebird]";
@@ -225,12 +226,13 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
     console.log(LOG, "Recovery window opened");
   }
 
-  // The "Open recovery window" button (auto = false) or an automatic request from a timeout or a
-  // login redirect (auto = true): only when the setting is on, and at most once every 5 minutes.
+  // The "Open recovery window" button (auto = false), or an automatic request after a check timeout
+  // (auto = true, I3). Automatic requests are only made by the scheduler after a timeout, and only
+  // when the setting is on. At most once every 5 minutes.
   async function handleOpenRecovery(auto) {
     if (!auto) return openRecoveryWindow();
     const settings = await S.getSettings();
-    if (!settings.recovery.autoOpen || settings.masterPause) return;
+    if (!settings.recovery.autoOpenOnTimeout || settings.masterPause) return;
     const s = await getSession();
     if (s.lastAutoRecoveryAt && Date.now() - s.lastAutoRecoveryAt < AUTO_RECOVERY_GAP_MS) return;
     await setSession({ lastAutoRecoveryAt: Date.now() });
@@ -246,14 +248,15 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
     await setSession({ recovery: null });
   }
 
-  // A schedule tab moved to the login host: pause automation, and optionally open the recovery window.
+  // A schedule tab moved to the login host: pause automation and say so. The recovery window is
+  // never opened by itself for this (I3): the panel shows the Open recovery window button.
   async function onSessionLost() {
     const settings = await S.getSettings();
     if (settings.pause.paused) return;
     await S.saveSettings({ pause: { paused: true, reason: "session", location: "", dates: [], at: Date.now() } });
     await setSession({ resumeAutomation: !!(settings.releaseWindows && settings.releaseWindows.enabled) });
     console.log(LOG, "Session lost: automatic checks paused");
-    await handleOpenRecovery(true);
+    dbAnnounce("sessionLost", {}).catch(() => {});
   }
 
   // The recovery tab reached the home page after logging in: close it, reload the schedule tabs,

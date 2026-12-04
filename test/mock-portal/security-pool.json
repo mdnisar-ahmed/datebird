@@ -1,0 +1,62 @@
+[
+  {
+    "question": "What is your mother's maiden name?",
+    "answer": "Answer 1"
+  },
+  {
+    "question": "What was the name of your first/current/favorite pet?",
+    "answer": "Answer 2"
+  },
+  {
+    "question": "What was your first car?",
+    "answer": "Answer 3"
+  },
+  {
+    "question": "What elementary school did you attend?",
+    "answer": "Answer 4"
+  },
+  {
+    "question": "What is the name of the town/city where you were born?",
+    "answer": "Answer 5"
+  },
+  {
+    "question": "What was the first company that you worked for?",
+    "answer": "Acme"
+  },
+  {
+    "question": "In what city or town was your first job?",
+    "answer": "Pune"
+  },
+  {
+    "question": "Where did you meet your spouse?",
+    "answer": "Answer 8"
+  },
+  {
+    "question": "What is your sibling's middle name?",
+    "answer": "Answer 9"
+  },
+  {
+    "question": "Who was your childhood hero?",
+    "answer": "Answer 10"
+  },
+  {
+    "question": "What is the name of a college you applied to but didn't attend?",
+    "answer": "Answer 11"
+  },
+  {
+    "question": "What is the name of the road/street you grew up on?",
+    "answer": "Answer 12"
+  },
+  {
+    "question": "What is your least favorite food?",
+    "answer": "Answer 13"
+  },
+  {
+    "question": "What is your favorite food?",
+    "answer": "Answer 14"
+  },
+  {
+    "question": "What high school did you attend?",
+    "answer": "Answer 15"
+  }
+]
