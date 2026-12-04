@@ -24,7 +24,7 @@ const CLIPS = {
   "session-expired": "Your session has expired.",
   "portal-error": "The portal showed an error.",
   "human-check": "The portal wants a human check. Please tick the box.",
-  "window-1min": "Release window starts in one minute."
+  "window-1min": "Drop time starts in one minute."
 };
 
 const clips = [];

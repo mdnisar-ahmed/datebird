@@ -5,11 +5,36 @@
 // Usage:
 //   node scripts/check-secrets.mjs --staged   (pre-commit: the files being committed)
 //   node scripts/check-secrets.mjs --all      (CI: every tracked file)
+//   node scripts/check-secrets.mjs --messages <range>  (CI: no Claude or Anthropic co-author lines in a push)
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const mode = process.argv[2] || "--all";
 const git = (args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
+
+// --messages <range>: no Claude or Anthropic co-author lines in the commits of a push (J4).
+if (mode === "--messages") {
+  const range = process.argv[3] || "HEAD";
+  const rev = /^0+$/.test(range.split("..")[0] || "") ? "HEAD" : range;
+  const bodies = execFileSync("git", ["log", rev, "--format=%H%x00%B%x01"], { encoding: "utf8" }).split("\x01");
+  const bad = [];
+  for (const entry of bodies) {
+    const [sha, body = ""] = entry.split("\x00");
+    if (!sha || !sha.trim()) continue;
+    for (const line of body.split("\n")) {
+      if (/^\s*co-authored-by:.*(claude|anthropic)/i.test(line) || /^\s*claude-session:/i.test(line)) {
+        bad.push(`${sha.trim().slice(0, 7)}: ${line.trim()}`);
+      }
+    }
+  }
+  if (bad.length) {
+    console.error("check-secrets: commit messages must not carry Claude or Anthropic attribution:");
+    for (const b of bad) console.error("  " + b);
+    process.exit(1);
+  }
+  console.log(`check-secrets: commit messages in ${rev} are clean.`);
+  process.exit(0);
+}
 
 const files = mode === "--staged" ? git(["diff", "--cached", "--name-only", "--diff-filter=ACM"]) : git(["ls-files"]);
 

@@ -1,7 +1,7 @@
-// Release-window maths on epoch milliseconds (G1). Uses a fixed offset (UTC) so results don't depend on the machine.
+// Drop-time maths on epoch milliseconds (G1). Uses a fixed offset (UTC) so results don't depend on the machine.
 const path = require("path");
-require(path.join(__dirname, "..", "shared", "windows.js"));
-const W = globalThis.DB_WINDOWS; const assert = require("assert");
+require(path.join(__dirname, "..", "shared", "drop-times.js"));
+const W = globalThis.DB_DROP_TIMES; const assert = require("assert");
 const UTC = 0;
 const at = (h, m, s = 0, ms = 0) => Date.UTC(2026, 11, 1, h, m, s, ms);
 const WIN = [{ start: 26, duration: 1 }, { start: 56, duration: 1 }];

@@ -1,155 +1,170 @@
-@import url("../shared/theme.css");
-/* Loaded inside the extension's Shadow DOM (see content.js), so portal styles cannot reach it. */
+/* On-page panels (liquid glass, see docs/design/). Loaded into the Shadow DOM, so the portal's CSS can't reach it.
+   Rules that the glass depends on (keep them):
+   - no opacity, filter, mask, clip-path or mix-blend-mode on a glass element or any ancestor inside the shadow root
+     (each one creates a backdrop root, and the blur then sees nothing). Animate with transform only.
+   - the glass fill is a very light tint; the blur does the work. Saffron is tinted glass, with ink text. */
 :host { all: initial; }
-
-.db-btn {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 2147483647;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 190px;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--db-saffron);
-  color: var(--db-ink);
-  font-family: var(--db-font);
-  font-weight: 800;
-  font-size: 15px;
-  line-height: 1.2;
-  cursor: pointer;
-  box-shadow: var(--db-shadow);
-}
-.db-btn:hover { filter: brightness(1.05); }
-.db-btn:active { transform: translateY(1px); }
-
-.db-title { white-space: nowrap; }
-
-.db-sub {
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.9;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.db-toasts {
-  position: fixed;
-  right: 20px;
-  bottom: 96px;
-  z-index: 2147483647;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  max-width: 320px;
-  pointer-events: none;
-}
-
-.db-toast {
-  background: #0f172a;
-  color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
-  padding: 10px 14px;
-  border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
-}
-
-/* ---------- Schedule widget (R5): 300 px card, or a collapsed pill with a countdown ring ---------- */
 .db-hidden { display: none !important; }
-.db-panel-wrap { display: flex; flex-direction: column; gap: 8px; width: 300px; font-family: var(--db-font); color: var(--db-ink); }
-.db-card { background: var(--db-card); border: 1px solid var(--db-line); border-radius: var(--db-radius); padding: 12px 14px; box-shadow: var(--db-shadow); font-size: 13px; }
-.db-header { display: flex; justify-content: space-between; align-items: center; cursor: move; user-select: none; margin-bottom: 8px; }
-.db-title-text { font-weight: 800; font-size: 14px; display: flex; align-items: center; }
-.db-icon-btn { border: 1px solid var(--db-line); background: var(--db-paper); color: var(--db-ink); width: 26px; height: 26px; border-radius: var(--db-radius-sm); cursor: pointer; font-size: 16px; line-height: 1; }
-.db-icon-btn:disabled, .db-check:disabled { opacity: 0.5; cursor: not-allowed; }
-.db-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.db-chip { border: 1px solid var(--db-line); background: var(--db-paper); color: var(--db-muted); border-radius: 8px; padding: 4px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.db-chip.on { background: var(--db-saffron); border-color: var(--db-saffron); color: var(--db-ink); }
-.db-hr { border: 0; border-top: 1px solid var(--db-line); margin: 10px 0; }
-.db-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.db-profile { font-weight: 700; }
-.db-badge { background: color-mix(in srgb, var(--db-saffron) 22%, transparent); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
-.db-range { color: var(--db-muted); font-weight: 700; font-size: 12px; }
-.db-clock { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--db-ink); }
-.db-actions { display: flex; flex-direction: column; gap: 6px; }
-.db-buttons { display: flex; gap: 8px; align-items: center; }
-.db-check { flex: 1; border: 0; border-radius: 999px; background: var(--db-saffron); color: var(--db-ink); font: inherit; font-weight: 800; padding: 10px; cursor: pointer; }
-.db-recheck { width: 42px; height: 40px; font-size: 18px; }
-.db-status { font-weight: 700; }
-.db-status.success { color: var(--db-good); }
-.db-status.warn { color: var(--db-warn); }
-.db-status.error { color: var(--db-bad); }
-.db-last { color: var(--db-muted); font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
-.db-recent-row { font-variant-numeric: tabular-nums; }
 
-/* Collapsed pill: logo, countdown ring, time. Drag it anywhere; a click expands it. */
-.db-collapsed {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 14px 6px 6px; border-radius: 999px; cursor: pointer; user-select: none;
-  background: var(--db-card); color: var(--db-ink); border: 1px solid var(--db-line);
-  box-shadow: var(--db-shadow); font-family: var(--db-font); font-size: 13px; font-weight: 800;
+/* ---------- The glass ---------- */
+.db-glass {
+  position: relative;
+  background-color: var(--w-bg);
+  background-image: var(--w-tint);
+  -webkit-backdrop-filter: var(--w-blur);
+  backdrop-filter: var(--w-blur);
+  border: 1px solid var(--w-border);
+  box-shadow: var(--w-highlight), var(--w-shadow);
+  color: var(--w-text);
+  text-shadow: var(--w-halo);
+  overflow: hidden;
 }
-.db-collapsed:focus-visible { outline: 2px solid var(--db-saffron); outline-offset: 2px; }
-.db-ring { width: 36px; height: 36px; transform: rotate(-90deg); flex-shrink: 0; }
-.db-ring-track { fill: none; stroke: var(--db-line); stroke-width: 3; }
-.db-ring-fill { fill: none; stroke: var(--db-saffron); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .6s linear; }
-.db-collapsed .db-logo { width: 18px; height: 18px; margin: 0; }
-.db-pill-text { font-variant-numeric: tabular-nums; }
+/* the curved glare across the top */
+.db-glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 60% at 20% 0%, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 55%);
+}
+.db-saffron {
+  background: var(--w-saffron);
+  color: #1E1B4B;
+  text-shadow: none;
+  border: 1px solid rgba(255, 255, 255, .45);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(180, 83, 9, .25), 0 2px 8px rgba(245, 158, 11, .25);
+}
 
-/* ---------- Found-slot controls (Phase 8) ---------- */
-.db-dismiss, .db-resume { width: 100%; border: 0; border-radius: 10px; font: inherit; font-weight: 700; padding: 9px; cursor: pointer; margin-top: 4px; }
-.db-dismiss { background: #b91c1c; color: #ffffff; }
-.db-resume { background: #ffffff; color: #0f172a; border: 1.5px solid #0f172a; }
-.db-dismiss[hidden], .db-resume[hidden], .db-recovery[hidden] { display: none; }
+/* Panel style (Appearance): Liquid glass (default), Frosted, Solid. */
+:host([data-panel-style="frosted"]) .db-glass {
+  background-color: var(--w-frost-bg); background-image: none;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+:host([data-panel-style="solid"]) .db-glass {
+  background-color: var(--db-card); background-image: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .db-glass {
+    background-color: var(--db-card); background-image: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: none;
+  }
+}
 
-/* ---------- Recovery (Phase 9): amber ---------- */
-.db-recovery { width: 100%; border: 0; border-radius: 10px; font: inherit; font-weight: 700; padding: 9px; cursor: pointer; margin-top: 4px; background: #f59e0b; color: #1f2937; }
-
-/* ---------- Waiting room badge (Phase 11) ---------- */
-.db-waiting { position: fixed; top: 12px; right: 12px; z-index: 2147483646; background: #1e3a8a; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3); }
-
-/* ---------- Scheduler state line (Part A) ---------- */
-.db-sched { font-weight: 600; font-size: 12.5px; color: #1e3a8a; }
-
-/* Go to Submit (Part D, option 1): focuses the portal's Submit control. Never clicks it. */
-.db-goto { width: 100%; border: 0; border-radius: 10px; font: inherit; font-weight: 700; padding: 9px; cursor: pointer; margin-top: 4px; background: #4f46e5; color: #ffffff; }
-.db-goto[hidden] { display: none; }
-
-/* ---------- Login panel (Part F) ---------- */
-.db-login-panel { position: fixed; right: 16px; bottom: 16px; width: 260px; z-index: 2147483647; display: flex; flex-direction: column; gap: 8px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-.db-login-panel .db-btn { position: relative; right: auto; bottom: auto; min-width: 0; width: 100%; }
-.db-btn:disabled { opacity: 0.65; cursor: default; }
+/* ---------- Login pill: [logo] Fill Credentials / Sign in as ni**  (Go) ---------- */
+.db-login-panel { position: fixed; right: 0; bottom: 24px; z-index: 2147483647; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-family: var(--db-font); }
+.db-login-panel .db-btn {
+  width: 250px; height: 58px; box-sizing: border-box; display: flex; align-items: center; gap: 10px;
+  padding: 0 8px 0 12px; border-radius: 29px 0 0 29px; cursor: pointer; border-right: 0;
+}
+.db-btn:focus-visible, .db-chip:focus-visible, .db-check:focus-visible, .db-icon-btn:focus-visible, .db-menu-item:focus-visible { outline: 2px solid var(--w-text); outline-offset: 2px; }
+.db-logo { width: 18px; height: 18px; margin-right: 6px; vertical-align: middle; display: inline-block; flex-shrink: 0; }
+.db-btn .db-logo { width: 34px; height: 34px; margin: 0; border-radius: 10px; }
+.db-btn .db-text { display: flex; flex-direction: column; min-width: 0; flex: 1; text-align: left; }
+.db-title { font-weight: 800; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+.db-sub { font-size: 12px; font-weight: 600; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-go { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 52px; height: 38px; border: 0; border-radius: 999px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; background: var(--w-saffron); color: #1E1B4B; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7); }
+.db-btn:disabled, .db-go:disabled { opacity: 0.55; cursor: default; }
 .db-btn.db-pulse { animation: db-pulse 0.75s ease-in-out 4; }
-@keyframes db-pulse {
-  0%, 100% { box-shadow: var(--db-shadow); }
-  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--db-saffron) 45%, transparent); }
-}
-.db-profile-select { font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+@keyframes db-pulse { 0%, 100% { box-shadow: var(--w-highlight), var(--w-shadow); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, .35); } }
+.db-profile-select { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--w-border); background: var(--w-bg); color: var(--w-text); }
 .db-profile-select[hidden] { display: none; }
-.db-hint { background: #0f172a; color: #ffffff; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3); }
+.db-hint { border-radius: 16px; padding: 8px 12px; font-size: 12.5px; line-height: 1.4; max-width: 250px; box-sizing: border-box; }
 .db-hint[hidden] { display: none; }
 
-/* ---------- Manual and window lines (G2) ---------- */
-.db-next { font-size: 12px; color: #334155; font-weight: 600; }
-.db-window { font-size: 12px; color: #1e3a8a; }
+/* ---------- Toasts (one line, 36 px, slide with transform only) ---------- */
+.db-toasts { position: fixed; top: 16px; right: 16px; z-index: 2147483647; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 320px; pointer-events: none; font-family: var(--db-font); }
+.db-toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 320px; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 14px; font: 700 13px/1.2 var(--db-font); animation: db-toast-in 150ms ease-out; user-select: none; }
+.db-toast-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.db-toast-icon { flex-shrink: 0; }
+.db-toast-found .db-toast-icon { color: #15803D; text-shadow: none; }
+.db-toast-needed .db-toast-icon { color: #B45309; text-shadow: none; }
+.db-toast-info .db-toast-icon { color: var(--w-muted); }
+.db-toast-action { flex-shrink: 0; height: 26px; border: 0; border-radius: 999px; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; background: var(--w-saffron); color: #1E1B4B; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.db-toast-close { margin-left: auto; border: 0; background: transparent; color: var(--w-muted); font: inherit; cursor: pointer; min-height: 28px; min-width: 28px; text-shadow: inherit; }
+.db-toast-more { pointer-events: auto; height: 30px; border-radius: 999px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--w-text); }
+.db-toast-out { transform: translateX(8px); transition: transform 150ms ease; }
+@keyframes db-toast-in { from { transform: translateY(-4px); } to { transform: none; } }
 
-/* ---------- Timeout box and recovery (Part H): amber, like the SDH warning ---------- */
-.db-timeout { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 10px; padding: 10px; color: #78350f; font-size: 12.5px; line-height: 1.4; }
+/* ---------- Drawer (expanded) ---------- */
+.db-panel-wrap { display: flex; flex-direction: column; gap: 8px; width: 340px; font-family: var(--db-font); color: var(--w-text); text-shadow: var(--w-halo); }
+.db-panel-wrap:not(.db-hidden) { animation: db-slide-in 240ms cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes db-slide-in { from { transform: translateX(18px); } to { transform: none; } }
+.db-card { border-radius: var(--w-radius); padding: 12px 14px; font-size: 13px; }
+.db-header { display: flex; justify-content: space-between; align-items: center; cursor: move; user-select: none; margin-bottom: 8px; gap: 6px; }
+.db-title-text { font-weight: 800; font-size: 14px; display: flex; align-items: center; min-width: 0; }
+.db-icon-btn { border: 1px solid var(--w-border); background: var(--w-bg); color: var(--w-text); width: 28px; height: 28px; border-radius: 10px; cursor: pointer; font-size: 16px; line-height: 1; text-shadow: inherit; }
+.db-icon-btn:disabled, .db-check:disabled { opacity: 0.55; cursor: not-allowed; }
+.db-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.db-chip { border: 0; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 32px; min-width: 44px; background: var(--w-bg); color: var(--w-text); box-shadow: inset 0 0 0 1px var(--w-chip-ring); text-shadow: inherit; }
+.db-chip.on { background: var(--w-saffron); color: #1E1B4B; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7); text-shadow: none; }
+.db-hr { border: 0; border-top: 1px solid var(--w-border); margin: 10px 0; }
+.db-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.db-profile { font-weight: 700; }
+.db-badge { border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 800; background: var(--db-saffron-2); color: var(--db-on-accent); text-shadow: none; }
+.db-range { color: var(--w-muted); font-weight: 700; font-size: 12px; }
+.db-clock { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--w-muted); }
+.db-actions { display: flex; flex-direction: column; gap: 6px; }
+.db-buttons { display: flex; gap: 8px; align-items: center; }
+.db-check { position: relative; overflow: hidden; flex: 1; min-height: 56px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 999px; font: inherit; padding: 8px 14px 10px; cursor: pointer; background: var(--w-saffron); color: #1E1B4B; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7); text-shadow: none; min-width: 0; }
+.db-check-main { font-size: 14px; font-weight: 800; line-height: 1.2; }
+.db-check-sub { font-size: 11.5px; font-weight: 700; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-check-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(30, 27, 75, .22); }
+.db-check-bar-fill { position: absolute; top: 0; bottom: 0; left: 0; right: 0; transform-origin: 0 50%; transform: scaleX(0); background: #1E1B4B; transition: transform .6s linear; }
+.db-bar-live { background: rgba(30, 27, 75, .35); }
+.db-bar-live .db-check-bar-fill { background: #FCD34D; }
+.db-bar-paused { background: rgba(180, 83, 9, .35); }
+.db-bar-paused .db-check-bar-fill { background: #B45309; }
+.db-bar-checking .db-check-bar-fill { left: 0; right: auto; width: 40%; transform: none; animation: db-shimmer 1.2s linear infinite; }
+@keyframes db-shimmer { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.db-recheck { flex-shrink: 0; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-border); text-shadow: inherit; }
+/* The one status line. The message log is kept for tests and assistive tech, but not drawn. */
+.db-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.db-recent-row { font-variant-numeric: tabular-nums; }
+.db-dismiss, .db-resume, .db-refresh, .db-goto { width: 100%; min-height: 44px; border: 1px solid var(--w-border); border-radius: 999px; font: inherit; font-weight: 800; cursor: pointer; background: var(--w-bg); color: var(--w-text); text-shadow: inherit; }
+.db-refresh, .db-goto { background: var(--w-saffron); color: #1E1B4B; text-shadow: none; border-color: transparent; }
+.db-dismiss[hidden], .db-resume[hidden], .db-refresh[hidden], .db-goto[hidden] { display: none; }
+
+/* Timeout box and the portal-error details: tinted amber glass */
+.db-timeout { border-radius: 16px; padding: 10px 12px; font-size: 12.5px; line-height: 1.4; background: rgba(245, 158, 11, .14); border: 1px solid var(--w-border); }
 .db-timeout[hidden] { display: none; }
 .db-timeout-buttons { display: flex; gap: 6px; margin-top: 8px; }
-.db-timeout-open, .db-timeout-retry { flex: 1; border-radius: 8px; font: inherit; font-weight: 700; padding: 7px; cursor: pointer; border: 0; }
-.db-timeout-open { background: #f59e0b; color: #1f2937; }
-.db-timeout-retry { background: #ffffff; color: #0f172a; border: 1px solid #0f172a; }
-.db-timeout-retry:disabled, .db-timeout-open:disabled { opacity: 0.5; cursor: default; }
+.db-timeout-open, .db-timeout-retry { flex: 1; min-height: 44px; border-radius: 999px; font: inherit; font-weight: 800; cursor: pointer; border: 1px solid var(--w-border); background: var(--w-bg); color: var(--w-text); }
+.db-timeout-open { background: var(--w-saffron); color: #1E1B4B; border-color: transparent; }
+.db-timeout-retry:disabled, .db-timeout-open:disabled { opacity: 0.55; cursor: default; }
 
-/* On-page logo (R2) */
-.db-logo { width: 18px; height: 18px; vertical-align: middle; margin-right: 6px; display: inline-block; }
+/* Menu, PSE0501 details and support banner */
+.db-menu { position: relative; margin: 0 0 8px; padding: 6px; border-radius: 18px; }
+.db-menu[hidden] { display: none; }
+.db-menu-item { width: 100%; min-height: 44px; text-align: left; border: 0; background: transparent; color: var(--w-text); font: inherit; font-size: 13px; font-weight: 800; padding: 8px 10px; border-radius: 12px; cursor: pointer; text-shadow: inherit; }
+.db-menu-item:hover { background: rgba(255, 255, 255, .18); }
+.db-pse, .db-banner { margin: 0 0 8px; padding: 10px 12px; border-radius: 18px; font-size: 12px; line-height: 1.4; }
+.db-pse[hidden], .db-banner[hidden] { display: none; }
+.db-pse-text { white-space: pre-line; margin-bottom: 8px; }
+.db-pse-copy { min-height: 36px; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; background: var(--w-saffron); color: #1E1B4B; text-shadow: none; }
+.db-banner { display: flex; align-items: flex-start; gap: 8px; }
+.db-banner-text { flex: 1; }
+
+/* Collapsed: a 56 px glass tab on the right edge */
+.db-collapsed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 56px; box-sizing: border-box; padding: 10px 0; border-radius: var(--w-radius) 0 0 var(--w-radius); border-right: 0; cursor: pointer; user-select: none; font-family: var(--db-font); font-size: 11px; font-weight: 800; }
+.db-collapsed:focus-visible { outline: 2px solid var(--w-text); outline-offset: 2px; }
+.db-ring { width: 32px; height: 32px; transform: rotate(-90deg); flex-shrink: 0; }
+.db-ring-track { fill: none; stroke: var(--w-border); stroke-width: 3; }
+.db-ring-fill { fill: none; stroke: var(--db-saffron); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .6s linear; }
+.db-collapsed .db-logo { width: 18px; height: 18px; margin: 0; }
+.db-pill-text { font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.1; text-align: center; }
+
+/* Bottom sheet on narrow screens (J3): full width, handle, three heights */
+.db-sheet-handle { display: none; width: 44px; height: 24px; margin: -6px auto 2px; cursor: grab; touch-action: none; position: relative; }
+.db-sheet-handle::before { content: ""; position: absolute; left: 50%; top: 10px; width: 40px; height: 5px; margin-left: -20px; border-radius: 999px; background: var(--w-muted); opacity: .6; }
+.db-panel-wrap.db-sheet { position: relative; width: 100%; max-width: none; padding-bottom: env(safe-area-inset-bottom); overflow-y: auto; }
+.db-panel-wrap.db-sheet .db-card { border-radius: var(--w-radius) var(--w-radius) 0 0; }
+.db-panel-wrap.db-sheet .db-sheet-handle { display: block; }
+.db-panel-wrap.db-sheet .db-chip, .db-panel-wrap.db-sheet button { min-height: 44px; min-width: 44px; }
+
+/* Feedback prompt (J6): one line in the login toast area */
+.db-feedback-prompt { height: auto; min-height: 36px; padding: 6px 10px; flex-wrap: wrap; }
+
+/* Keep motion gentle, and no motion at all when asked */
+@media (prefers-reduced-motion: reduce) {
+  .db-panel-wrap:not(.db-hidden), .db-toast, .db-btn.db-pulse { animation: none; }
+  .db-toast-out, .db-ring-fill, .db-check-bar-fill { transition: none; }
+  .db-bar-checking .db-check-bar-fill { animation: none; }
+}

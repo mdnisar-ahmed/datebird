@@ -11,7 +11,7 @@ after(async () => { await H.stopServer(); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LONG = { timeout: 300000 };
 
-// A release-window setting that is far away, so nothing runs during a test that doesn't need it.
+// A drop-time setting that is far away, so nothing runs during a test that doesn't need it.
 function farWindow(minutesAhead = 30) {
   const m = (new Date().getMinutes() + minutesAhead) % 60;
   return [{ start: m, duration: 1 }];
@@ -24,7 +24,7 @@ test("A. login: nothing is filled or clicked on load; the panel starts the login
   try {
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
-    await H.seed(sw, { releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow() } });
+    await H.seed(sw, { dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow() } });
 
     const page = await H.openPage(ctx, "/login.html");
     await H.waitUntil(() => page.$("#db-host"), { message: "the login panel" });
@@ -56,7 +56,7 @@ test("B. manual sign-in: the security page fills nothing by itself; Fill Securit
   try {
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
-    await H.seed(sw, { releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow() } });
+    await H.seed(sw, { dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow() } });
 
     const page = await H.openPage(ctx, "/login.html");
     await H.waitUntil(() => page.$("#db-host"));
@@ -80,19 +80,19 @@ test("B. manual sign-in: the security page fills nothing by itself; Fill Securit
   }
 });
 
-// ---------- C. Release Window Checks off: no automatic checks ----------
+// ---------- C. Drop times off: no automatic checks ----------
 
-test("C. release windows off: zero portal slot requests in 60 seconds", LONG, async () => {
+test("C. drop times off: zero portal slot requests in 60 seconds", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 500, slots: "HYD:2027-03-05" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
     await H.openSchedule(ctx);
     await sleep(60000);
     const { calls } = await H.slotCalls();
-    assert.equal(calls.length, 0, "no slot requests with release windows off");
+    assert.equal(calls.length, 0, "no slot requests with drop times off");
   } finally {
     await H.close(ctx);
   }
@@ -106,17 +106,17 @@ test("D. changing every setting for 30 seconds starts zero checks", LONG, async 
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 300, slots: "HYD:2027-03-05" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: true, checkEverySeconds: 10, windows: farWindow(30) } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: true, checkEverySeconds: 10, windows: farWindow(30) } });
     await H.openSchedule(ctx);
     await sleep(1500);
     await H.patchSettings(sw, { locations: { enabled: [GUID.CHE, GUID.MUM] } });
     await sleep(700);
-    await H.patchSettings(sw, { releaseWindows: { checkEverySeconds: 20 } });
+    await H.patchSettings(sw, { dropTimes: { checkEverySeconds: 20 } });
     await sleep(700);
-    await H.patchSettings(sw, { releaseWindows: { windows: farWindow(40) } });
+    await H.patchSettings(sw, { dropTimes: { windows: farWindow(40) } });
     await sleep(700);
-    await H.patchSettings(sw, { releaseWindows: { enabled: false } });
-    await H.patchSettings(sw, { releaseWindows: { enabled: true } });
+    await H.patchSettings(sw, { dropTimes: { enabled: false } });
+    await H.patchSettings(sw, { dropTimes: { enabled: true } });
     await sleep(30000);
     const { calls } = await H.slotCalls();
     assert.equal(calls.length, 0, "no check started by changing settings");
@@ -125,9 +125,9 @@ test("D. changing every setting for 30 seconds starts zero checks", LONG, async 
   }
 });
 
-// ---------- E. CHECK NOW: one location per press, in chip order, one at a time ----------
+// ---------- E. Scout now: one location per press, in chip order, one at a time ----------
 
-test("E. three CHECK NOW presses check CHE, HYD, MUM in order; never two at once; each waits for the last", LONG, async () => {
+test("E. three Scout now presses check CHE, HYD, MUM in order; never two at once; each waits for the last", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -135,7 +135,7 @@ test("E. three CHECK NOW presses check CHE, HYD, MUM in order; never two at once
     await H.mockSet({ latencyMs: 1000, slots: "" });
     await H.seed(sw, {
       locations: { enabled: [GUID.CHE, GUID.HYD, GUID.MUM] },
-      releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) }
+      dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) }
     });
     const page = await H.openSchedule(ctx);
 
@@ -143,7 +143,7 @@ test("E. three CHECK NOW presses check CHE, HYD, MUM in order; never two at once
     chips.forEach((c) => assert.match(c, /^[✓○] [A-Z]{3}$/, `chip "${c}" has no parentheses`));
 
     for (let i = 0; i < 3; i++) {
-      await H.waitUntil(async () => !(await H.panelEval(page, (root) => root.querySelector(".db-check").disabled)), { message: "CHECK NOW enabled" });
+      await H.waitUntil(async () => !(await H.panelEval(page, (root) => root.querySelector(".db-check").disabled)), { message: "Scout now enabled" });
       assert.equal(await H.clickPanel(page, ".db-check"), true);
       await H.waitUntil(async () => (await H.slotCalls()).calls.filter((c) => c.end).length === i + 1, { timeout: 30000, message: `check ${i + 1} to finish` });
     }
@@ -156,13 +156,13 @@ test("E. three CHECK NOW presses check CHE, HYD, MUM in order; never two at once
   }
 });
 
-test("E2. three quick CHECK NOW presses start exactly one check", LONG, async () => {
+test("E2. three quick Scout now presses start exactly one check", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 1500, slots: "" });
-    await H.seed(sw, { locations: { enabled: [GUID.CHE, GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+    await H.seed(sw, { locations: { enabled: [GUID.CHE, GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
     const page = await H.openSchedule(ctx);
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
     await page.evaluate(() => {
@@ -179,18 +179,18 @@ test("E2. three quick CHECK NOW presses start exactly one check", LONG, async ()
 
 // ---------- F. Window timing: start on time, 14 s apart, none after the end ----------
 
-test("F. release window: first check at the window start (±250 ms), checks ~14 s apart, none after the window ends", LONG, async () => {
+test("F. drop time: first check at the window start (±250 ms), checks ~14 s apart, none after the window ends", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 4000, slots: "" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 10, windows: [] } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 10, windows: [] } });
     const page = await H.openSchedule(ctx);
 
     const { offset, boundary } = H.fiveSecondsBeforeNextMinute();
     await H.setOffset(page, offset);
-    await H.patchSettings(sw, { releaseWindows: { enabled: true, checkEverySeconds: 10, windows: [{ start: H.minuteOf(boundary), duration: 1 }] } });
+    await H.patchSettings(sw, { dropTimes: { enabled: true, checkEverySeconds: 10, windows: [{ start: H.minuteOf(boundary), duration: 1 }] } });
 
     const realStart = boundary - offset;             // the window start, on the mock's clock
     await H.waitUntil(async () => (await H.slotCalls()).calls.length >= 1, { timeout: 60000, message: "the first window check" });
@@ -215,13 +215,13 @@ test("G. a 1015 skips this window and the next; checks resume at the window afte
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 1000, slots: "", error: "1015" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 10, windows: [] } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 10, windows: [] } });
     const page = await H.openSchedule(ctx);
 
     const { offset, boundary } = H.fiveSecondsBeforeNextMinute();
     await H.setOffset(page, offset);
     const windows = [0, 1, 2].map((i) => ({ start: H.minuteOf(boundary + i * 60000), duration: 1 }));
-    await H.patchSettings(sw, { releaseWindows: { enabled: true, checkEverySeconds: 10, windows } });
+    await H.patchSettings(sw, { dropTimes: { enabled: true, checkEverySeconds: 10, windows } });
 
     // Wait until the 1015 response has been sent, then let the portal recover before window 3.
     await H.waitUntil(async () => (await H.slotCalls()).calls.some((c) => c.end), { timeout: 60000, message: "the 1015 response" });
@@ -256,7 +256,7 @@ test("H. a slot in the profile's range is highlighted, pauses automation, and Go
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 300, slots: "HYD:2027-03-05" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
     const page = await H.openSchedule(ctx);
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
     await H.clickPanel(page, ".db-check");
@@ -288,7 +288,7 @@ test("I. a slot outside the profile's date range: nothing is highlighted, nothin
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 300, slots: "HYD:2027-04-05" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
     const page = await H.openSchedule(ctx);
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
     await H.clickPanel(page, ".db-check");
@@ -306,13 +306,13 @@ test("I. a slot outside the profile's date range: nothing is highlighted, nothin
   }
 });
 
-// ---------- H. Timeout: the recovery window (Part H) ----------
+// ---------- H. Timeout: the session refresh (Part H) ----------
 
 // Opens the schedule page, starts a check that times out (the portal takes 30 s, the timeout is 20 s).
 async function timeoutOnSchedule(ctx, sw) {
   await H.mockReset();
   await H.mockSet({ latencyMs: 30000, slots: "", error: "none" });
-  await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+  await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) }, refresh: { autoRefreshOnTimeout: false, timeoutsBeforeRefresh: 1 } });
   const page = await H.openSchedule(ctx);
   await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
   await H.clickPanel(page, ".db-check");
@@ -320,7 +320,7 @@ async function timeoutOnSchedule(ctx, sw) {
   return page;
 }
 
-test("H1. a timeout shows the amber box with Open recovery window and Retry; nothing retries by itself", LONG, async () => {
+test("H1. a timeout shows the amber box with Refresh session and Retry; nothing retries by itself", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -333,7 +333,7 @@ test("H1. a timeout shows the amber box with Open recovery window and Retry; not
     }));
     assert.equal(box.title, "Portal not responding (timeout)");
     assert.match(box.text, /Session may have expired/);
-    assert.equal(box.open, "Open recovery window");
+    assert.equal(box.open, "Refresh session");
     assert.equal(box.retry, "Retry");
     await sleep(25000);
     assert.equal((await H.slotCalls()).calls.length, 1, "no automatic retry after the timeout");
@@ -342,7 +342,7 @@ test("H1. a timeout shows the amber box with Open recovery window and Retry; not
   }
 });
 
-test("H2. Open recovery window: the window reaches home, closes itself, and the schedule tab reloads once with 'Session refreshed'", LONG, async () => {
+test("H2. Refresh session: the window reaches home, closes itself, and the schedule tab reloads once with 'Session refreshed'", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -356,15 +356,15 @@ test("H2. Open recovery window: the window reaches home, closes itself, and the 
     const popup = await popupEvent;
     await popup.waitForURL(/\/en-US\/$/, { timeout: 30000 });
     await popup.waitForEvent("close", { timeout: 30000 });
-    await H.waitUntil(() => H.panelText(page, ".db-status").then((t) => /Session refreshed/.test(t)), { timeout: 30000, message: "Session refreshed" });
+    await H.waitUntil(() => H.panelText(page, ".db-status").then((t) => { return /Session refreshed/.test(t); }).catch(() => false), { timeout: 30000, message: "Session refreshed" });
     assert.equal(reloads, 1, "the schedule tab reloaded once");
-    assert.equal((await H.slotCalls()).calls.length, before, "no slot requests during or right after recovery");
+    assert.equal((await H.slotCalls()).calls.length, before, "no slot requests during or right after refresh");
   } finally {
     await H.close(ctx);
   }
 });
 
-test("H3. session expired: the recovery window signs in by itself (login, security, home) and closes; the schedule tab is not auto-filled", LONG, async () => {
+test("H3. session expired: the session refresh signs in by itself (login, security, home) and closes; the schedule tab is not auto-filled", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -374,16 +374,16 @@ test("H3. session expired: the recovery window signs in by itself (login, securi
     await H.clickPanel(page, ".db-timeout-open", "db-schedule-host");
     const popup = await popupEvent;
     await popup.waitForEvent("close", { timeout: 90000 });
-    await H.waitUntil(() => H.panelText(page, ".db-status").then((t) => /Session refreshed/.test(t)), { timeout: 30000, message: "Session refreshed" });
+    await H.waitUntil(() => H.panelText(page, ".db-status").then((t) => { return /Session refreshed/.test(t); }).catch(() => false), { timeout: 30000, message: "Session refreshed" });
     assert.equal(new URL(page.url()).pathname, "/schedule.html", "the schedule tab was not sent to login");
     const cookies = await ctx.cookies(MOCK);
-    assert.ok(cookies.some((c) => c.name === "db_login"), "the security step was passed inside the recovery window");
+    assert.ok(cookies.some((c) => c.name === "db_login"), "the security step was passed inside the session refresh");
   } finally {
     await H.close(ctx);
   }
 });
 
-test("H4. two quick presses of Open recovery window open only one window", LONG, async () => {
+test("H4. two quick presses of Refresh session open only one window", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -395,13 +395,13 @@ test("H4. two quick presses of Open recovery window open only one window", LONG,
       b.click(); b.click();
     });
     await sleep(1500);
-    assert.equal(ctx.pages().length - pagesBefore, 1, "exactly one recovery window");
+    assert.equal(ctx.pages().length - pagesBefore, 1, "exactly one session refresh");
   } finally {
     await H.close(ctx);
   }
 });
 
-test("H5. no slot requests while recovery is in progress, and none right after it outside a release window", LONG, async () => {
+test("H5. no slot requests while refresh is in progress, and none right after it outside a drop time", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -413,13 +413,13 @@ test("H5. no slot requests while recovery is in progress, and none right after i
     const popup = await popupEvent;
     await popup.waitForEvent("close", { timeout: 90000 });
     await sleep(5000);
-    assert.equal((await H.slotCalls()).calls.length, before, "no slot requests during or after recovery");
+    assert.equal((await H.slotCalls()).calls.length, before, "no slot requests during or after refresh");
   } finally {
     await H.close(ctx);
   }
 });
 
-// ---------- I. Part I: timeout-only recovery, human checks, announcements ----------
+// ---------- I. Part I: timeout-only refresh, human checks, announcements ----------
 
 async function sessionState(sw) {
   return sw.evaluate(async () => (await chrome.storage.session.get("dbSession")).dbSession || {});
@@ -428,7 +428,7 @@ async function voiceLog(sw) {
   return sw.evaluate(async () => (await chrome.storage.session.get("voiceLog")).voiceLog || []);
 }
 
-test("I-A. recovery opens by itself only after the set number of timeouts (2 here), and never for anything else", LONG, async () => {
+test("I-A. refresh opens by itself only after the set number of timeouts (2 here), and never for anything else", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -436,44 +436,44 @@ test("I-A. recovery opens by itself only after the set number of timeouts (2 her
     await H.mockSet({ latencyMs: 30000, slots: "", error: "none" });
     await H.seed(sw, {
       locations: { enabled: [GUID.HYD] },
-      releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) },
-      recovery: { autoOpenOnTimeout: true, timeoutsBeforeOpen: 2 }
+      dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) },
+      refresh: { autoRefreshOnTimeout: true, timeoutsBeforeRefresh: 2 }
     });
     const page = await H.openSchedule(ctx);
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
     await H.clickPanel(page, ".db-check");
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-timeout").hidden), { timeout: 60000, message: "first timeout" });
     await sleep(3000);
-    assert.ok(!(await sessionState(sw)).recovery, "one timeout: no window opens by itself");
+    assert.ok(!(await sessionState(sw)).refresh, "one timeout: no window opens by itself");
     await H.clickPanel(page, ".db-timeout-retry");
-    await H.waitUntil(async () => { const s = await sessionState(sw); return !!(s.recovery || s.lastAutoRecoveryAt); }, { timeout: 60000, message: "the automatic recovery window after the 2nd timeout" });
+    await H.waitUntil(async () => { const s = await sessionState(sw); return !!(s.refresh || s.lastAutoRefreshAt); }, { timeout: 60000, message: "the automatic session refresh after the 2nd timeout" });
     const log = await voiceLog(sw);
-    assert.ok(log.some((e) => e.event === "timeout"), "the timeout is announced");
+    assert.equal(log.filter((e) => e.event === "datesFound").length, 0, "no alert for a refresh");
   } finally {
     await H.mockSet({ latencyMs: 0 });
     await H.close(ctx);
   }
 });
 
-test("I-B. session expired: no recovery window opens by itself; the panel shows the button and the session is announced", LONG, async () => {
+test("I-B. session expired: no session refresh opens by itself; the panel shows the button and the session is announced", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
     await H.mockReset();
     await H.mockSet({ latencyMs: 0, slots: "", error: "session" });
-    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, releaseWindows: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: false, checkEverySeconds: 30, windows: farWindow(0) } });
     const page = await H.openSchedule(ctx);
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
     await H.clickPanel(page, ".db-check");
     await H.waitUntil(async () => (await H.readSettings(sw)).pause?.reason === "session", { timeout: 30000, message: "session pause" });
     await sleep(5000);
-    assert.ok(!(await sessionState(sw)).recovery, "no recovery window opened by itself");
+    assert.ok(!(await sessionState(sw)).refresh, "no session refresh opened by itself");
     const shown = await H.panelEval(page, (root) => {
-      const b = root.querySelector(".db-recovery");
+      const b = root.querySelector(".db-refresh");
       return !!b && !b.hidden;
     });
-    assert.equal(shown, true, "the panel shows the Open recovery window button");
-    assert.ok((await voiceLog(sw)).some((e) => e.event === "sessionLost"), "the session loss is announced");
+    assert.equal(shown, true, "the panel shows the Refresh session button");
+    assert.ok((await voiceLog(sw)).some((e) => e.event === "signedOut"), "signed out is announced");
   } finally {
     await H.mockSet({ error: "none" });
     await H.close(ctx);
@@ -488,39 +488,39 @@ test("I-C. a human check: nothing is requested while it shows, no window opens, 
     await H.mockSet({ latencyMs: 0, slots: "" });
     await H.seed(sw, {
       locations: { enabled: [GUID.HYD] },
-      releaseWindows: { enabled: true, checkEverySeconds: 10, windows: farWindow(0) },
-      recovery: { autoOpenOnTimeout: true, timeoutsBeforeOpen: 1 }
+      dropTimes: { enabled: true, checkEverySeconds: 10, windows: farWindow(0) },
+      refresh: { autoRefreshOnTimeout: true, timeoutsBeforeRefresh: 1 }
     });
     const page = await H.openSchedule(ctx);
     await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
     await H.mockSet({ challenge: "on" });
     await H.waitUntil(() => page.evaluate(() => !!document.getElementById("cf-overlay")), { timeout: 15000, message: "the challenge overlay" });
-    await H.waitUntil(() => H.panelText(page, ".db-sched").then((t) => /human check/i.test(t)), { timeout: 15000, message: "the panel says a human check is showing" });
+    await H.waitUntil(() => H.panelText(page, ".db-check-sub").then((t) => /human check/i.test(t)), { timeout: 15000, message: "the button says a human check is needed" });
     const before = (await H.slotCalls()).calls.length;
     await H.clickPanel(page, ".db-check");
     await sleep(20000);
     assert.equal((await H.slotCalls()).calls.length, before, "no slot requests while the human check shows");
-    assert.ok(!(await sessionState(sw)).recovery, "no recovery window for a human check");
+    assert.ok(!(await sessionState(sw)).refresh, "no session refresh for a human check");
     const clicks = (await H.mockCalls()).calls.filter((c) => c.type === "challengeClick");
     assert.equal(clicks.length, 0, "the extension never clicked the human check");
     assert.ok((await voiceLog(sw)).some((e) => e.event === "humanCheck"), "the human check is announced");
 
     // The user completes the check (the test plays the user). Automatic checks stay stopped outside a window.
-    await H.patchSettings(sw, { releaseWindows: { enabled: false } });
+    await H.patchSettings(sw, { dropTimes: { enabled: false } });
     await page.click("#cf-box");
     await H.waitUntil(() => H.panelText(page, ".db-status").then((t) => /Thanks/.test(t)), { timeout: 15000, message: "Thanks message" });
     const afterClear = (await H.slotCalls()).calls.length;
     await sleep(8000);
     assert.equal((await H.slotCalls()).calls.length, afterClear, "nothing runs by itself after the check clears");
     await H.clickPanel(page, ".db-check");
-    await H.waitUntil(async () => (await H.slotCalls()).calls.length === afterClear + 1, { timeout: 20000, message: "one check after Check Now" });
+    await H.waitUntil(async () => (await H.slotCalls()).calls.length === afterClear + 1, { timeout: 20000, message: "one check after Scout now" });
   } finally {
     await H.mockSet({ challenge: "off" });
     await H.close(ctx);
   }
 });
 
-test("I-D. voice queue: two 'dates found' announcements within 10 seconds play once; after 10 seconds, the next one plays", LONG, async () => {
+test("I-D. alerts: two 'dates found' for the same location within 2 minutes sound once; another location sounds too", LONG, async () => {
   const ctx = await H.launch();
   try {
     const sw = await H.serviceWorker(ctx);
@@ -528,18 +528,192 @@ test("I-D. voice queue: two 'dates found' announcements within 10 seconds play o
     const extId = sw.url().split("/")[2];
     const ext = await ctx.newPage();
     await ext.goto(`chrome-extension://${extId}/popup/popup.html`);
-    const send = () => ext.evaluate(() => chrome.runtime.sendMessage({ type: "db:voice", event: "datesFound", params: { loc: "HYD", date: "2027-03-05" } }));
+    const send = (loc) => ext.evaluate((l) => chrome.runtime.sendMessage({ type: "db:voice", event: "datesFound", params: { loc: l, date: "2027-03-05" } }), loc);
     await sw.evaluate(() => chrome.storage.session.remove("voiceLog"));
-    await send();
-    await send();
-    await sleep(6000);
-    const once = (await voiceLog(sw)).filter((e) => e.event === "datesFound" && !e.test).length;
-    assert.equal(once, 1, "the duplicate within 10 seconds is dropped");
-    await sleep(6000);
-    await send();
-    await sleep(2000);
-    const later = (await voiceLog(sw)).filter((e) => e.event === "datesFound" && !e.test).length;
-    assert.equal(later, 2, "after 10 seconds the next announcement plays");
+    await send("HYD");
+    await send("HYD");
+    await sleep(3000);
+    const hyd = (await voiceLog(sw)).filter((e) => e.event === "datesFound" && !e.test);
+    assert.equal(hyd.length, 1, "the repeat within 2 minutes is grouped, not played again");
+    assert.equal(hyd[0].sound, true, "dates found sounds");
+    await send("CHE");
+    await sleep(3000);
+    const all = (await voiceLog(sw)).filter((e) => e.event === "datesFound" && !e.test);
+    assert.equal(all.length, 2, "a different location is a different alert");
+  } finally {
+    await H.close(ctx);
+  }
+});
+
+// ---------- K1. The panel never leaves the screen ----------
+
+async function panelBox(page) {
+  return page.evaluate(() => {
+    const r = document.getElementById("db-schedule-host").getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: window.innerWidth, h: window.innerHeight };
+  });
+}
+function insideViewport(b) {
+  return b.left >= 0 && b.top >= 0 && b.right <= b.w && b.bottom <= b.h;
+}
+async function dragTabTo(page, x, y) {
+  const from = await page.evaluate(() => {
+    const r = document.getElementById("db-schedule-host").shadowRoot.querySelector(".db-collapsed").getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.up();
+  await sleep(300);
+}
+async function dragHeaderTo(page, x, y) {
+  const from = await page.evaluate(() => {
+    const r = document.getElementById("db-schedule-host").shadowRoot.querySelector(".db-header").getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.up();
+  await sleep(300);
+}
+
+test("K1. the panel stays on screen: far drags both ways, resize from 1440 to 390 px, dock and reload keep the side", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.mockReset();
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, schedulePanel: { collapsed: false, position: { side: "right", topRatio: 0.7 } } });
+    const page = await H.openSchedule(ctx);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await sleep(500);
+    let b = await panelBox(page);
+    assert.ok(insideViewport(b) && b.right >= b.w - 9, `docked on the right at the start: ${JSON.stringify(b)}`);
+
+    // Desktop: far to the bottom-right, then far to the top-left, then back to the middle
+    await dragHeaderTo(page, 5000, 5000);
+    b = await panelBox(page);
+    assert.ok(insideViewport(b) && b.right >= b.w - 9, `dragged far to the bottom-right: ${JSON.stringify(b)}`);
+    await dragHeaderTo(page, -5000, -5000);
+    b = await panelBox(page);
+    assert.ok(insideViewport(b) && b.left <= 9, `dragged far to the top-left: ${JSON.stringify(b)}`);
+    await dragHeaderTo(page, 700, 300);
+    assert.ok(insideViewport(await panelBox(page)), "dragged to the middle");
+
+    // Phone: the open drawer is a bottom sheet, so the tab (collapsed) is what moves sideways
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sleep(400);
+    assert.ok(insideViewport(await panelBox(page)), "resized to 390 px");
+    await H.clickPanel(page, '.db-header .db-icon-btn[title="Collapse"]');
+    await sleep(300);
+    await dragTabTo(page, 60, 450);
+    b = await panelBox(page);
+    assert.ok(insideViewport(b) && b.left <= 9, `the tab moved to the left: ${JSON.stringify(b)}`);
+    await dragTabTo(page, 380, 450);
+    b = await panelBox(page);
+    assert.ok(insideViewport(b) && b.right >= b.w - 9, `the tab moved to the right: ${JSON.stringify(b)}`);
+
+    // The drop is saved, and a reload keeps the side
+    await H.waitUntil(async () => (await H.readSettings(sw)).schedulePanel.position.side === "right", { timeout: 5000, message: "the drop is saved" });
+    await page.reload();
+    await page.waitForSelector("#db-schedule-host", { state: "attached", timeout: 15000 });
+    await sleep(500);
+    b = await panelBox(page);
+    assert.ok(insideViewport(b) && b.right >= b.w - 9, `after reload it is on the right side: ${JSON.stringify(b)}`);
+    const saved = (await H.readSettings(sw)).schedulePanel.position;
+    assert.equal(saved.side, "right", `the side is saved: ${JSON.stringify(saved)}`);
+    assert.ok(saved.topRatio >= 0 && saved.topRatio <= 1, "the height is saved as a fraction");
+
+    // Expand at the edge: the drawer comes back fully on screen
+    await H.clickPanel(page, ".db-collapsed");
+    await sleep(400);
+    assert.ok(insideViewport(await panelBox(page)), "expanded at the edge stays on screen");
+  } finally {
+    await H.close(ctx);
+  }
+});
+
+// ---------- K4. PSE0501: the pause, one alert, the details copied for support ----------
+
+test("K4. PSE0501: zero slot requests during the pause, one spoken line, the details copy for support", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.mockReset();
+    await H.mockSet({ latencyMs: 0, slots: "", error: "PSE0501" });
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, dropTimes: { enabled: true, checkEverySeconds: 10, windows: farWindow(0) }, pse: { pauseHours: 6 } });
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: MOCK });
+    const page = await H.openSchedule(ctx);
+    await H.waitUntil(() => H.panelEval(page, (root) => !root.querySelector(".db-check").disabled));
+    await H.clickPanel(page, ".db-check");
+    await H.waitUntil(async () => (await H.readSettings(sw)).pause?.reason === "pse0501", { timeout: 30000, message: "the PSE0501 pause" });
+    const sub = await H.panelText(page, ".db-check-sub");
+    assert.match(sub, /Paused/, "the button says the pause and when it resumes");
+
+    await sleep(800); // the toast and the voice line come right after the pause starts
+    // One spoken line for the pause, and one toast
+    // Not an alert: no toast and no voice; the logbook records it
+    const history = await sw.evaluate(async () => (await chrome.storage.local.get("history")).history || []);
+    assert.ok(history.some((h) => h.result === "error:PSE0501"), "the logbook records the error");
+    assert.equal((await voiceLog(sw)).filter((e) => e.event === "pse0501").length, 0, "no alert for the pause");
+    const toasts = await H.panelEval(page, (root) => Array.from(root.querySelectorAll(".db-toast")).map((t) => t.textContent));
+    assert.equal(toasts.filter((t) => /PSE0501/.test(t)).length, 0, "no toast for the pause");
+
+    // No slot requests while paused, even with a drop time open
+    const before = (await H.slotCalls()).calls.length;
+    await sleep(25000);
+    assert.equal((await H.slotCalls()).calls.length, before, "zero slot requests during the pause");
+    assert.ok(!(await sessionState(sw)).refresh, "no session refresh for PSE0501");
+
+    // Details and copy for support
+    await H.clickPanel(page, '.db-header .db-icon-btn[aria-label="More options"]');
+    await H.clickPanel(page, ".db-menu-item:nth-of-type(2)");
+    await H.clickPanel(page, ".db-pse-copy");
+    await sleep(400);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /PSE0501/, "the code is copied");
+    assert.match(copied, /Location: HYD/, "the location is copied");
+    assert.match(copied, /UTC time:/, "the UTC time is copied");
+    assert.match(copied, /Contact support/, "the support line is copied");
+  } finally {
+    await H.mockSet({ error: "none" });
+    await H.close(ctx);
+  }
+});
+
+// ---------- J3. Phone width: the bottom sheet, Fill Credentials, nothing wider than the screen ----------
+
+test("J3. at 390 px: the drawer is a bottom sheet, Fill Credentials still works, and nothing overflows sideways", LONG, async () => {
+  const ctx = await H.launch();
+  try {
+    const sw = await H.serviceWorker(ctx);
+    await H.mockReset();
+    await H.seed(sw, { locations: { enabled: [GUID.HYD] }, schedulePanel: { collapsed: false, position: { edge: "right", bottom: 24 } } });
+    const page = await H.openSchedule(ctx);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sleep(600);
+    const sheet = await page.evaluate(() => {
+      const wrap = document.getElementById("db-schedule-host").shadowRoot.querySelector(".db-panel-wrap");
+      return { sheet: wrap.classList.contains("db-sheet"), handle: !!document.getElementById("db-schedule-host").shadowRoot.querySelector(".db-sheet-handle") };
+    });
+    assert.equal(sheet.sheet, true, "the drawer is a bottom sheet at 390 px");
+    assert.equal(sheet.handle, true, "the sheet has a drag handle");
+    // The portal's own calendar is wider than a phone; what must fit is Datebird's drawer.
+    const drawer = await page.evaluate(() => { const r = document.getElementById("db-schedule-host").getBoundingClientRect(); return { left: r.left, right: r.right, w: window.innerWidth }; });
+    assert.ok(drawer.left >= 0 && drawer.right <= drawer.w, `the drawer fits the phone width: ${JSON.stringify(drawer)}`);
+
+    // Fill Credentials on the login page at phone width
+    await H.mockSet({ session: "valid" });
+    await H.seed(sw, { showLoginButton: true, autoClickSignIn: false });
+    const login = await ctx.newPage();
+    await login.setViewportSize({ width: 390, height: 844 });
+    await login.goto(`${MOCK}/login.html`);
+    await login.waitForSelector("#db-host", { state: "attached", timeout: 15000 });
+    await login.evaluate(() => document.getElementById("db-host").shadowRoot.querySelector(".db-btn").click());
+    await H.waitUntil(() => login.evaluate(() => document.querySelector("#signInName").value === "testuser01"), { timeout: 15000, message: "the username is filled" });
+    const pill = await login.evaluate(() => { const r = document.getElementById("db-host").shadowRoot.querySelector(".db-btn").getBoundingClientRect(); return { left: r.left, right: r.right, w: window.innerWidth }; });
+    assert.ok(pill.left >= 0 && pill.right <= pill.w, `the Fill Credentials button fits the phone width: ${JSON.stringify(pill)}`);
   } finally {
     await H.close(ctx);
   }

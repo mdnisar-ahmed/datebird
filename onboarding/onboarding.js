@@ -7,8 +7,10 @@
   const btn = $("continueBtn");
   ack.addEventListener("change", () => { btn.disabled = !ack.checked; });
 
-  $("feedbackLink").href = window.DB_CONFIG.feedbackUrl;
+  $("feedbackLink").href = chrome.runtime.getURL("feedback/index.html");
   $("privacyLink").href = chrome.runtime.getURL("docs/privacy.html");
+
+  S.getSettings().then((st) => window.DB_APPEARANCE.applyAppearance(document.documentElement, st.appearance.theme)).catch(() => {});
 
   S.getConsent().then((c) => {
     if (c.accepted) {

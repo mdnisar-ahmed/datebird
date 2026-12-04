@@ -66,7 +66,7 @@
                 <option value="dates">dates</option>
                 <option value="none">none</option>
                 <option value="timeout">timeout</option>
-                <option value="error:SDH">error:SDH</option>
+                <option value="error:PORTAL_DOWN">error:PORTAL_DOWN</option>
                 <option value="error:1015">error:1015</option>
                 <option value="error:session">error:session</option>
               </select>
@@ -75,7 +75,7 @@
 
           <div id="histCounts" class="hist-counts"></div>
           <ul id="histList" class="hist-list"></ul>
-          <p id="histEmpty" class="soon hidden">No checks yet. Results appear here after a CHECK NOW or an automatic check.</p>
+          <p id="histEmpty" class="soon hidden">No checks yet. Results appear here after a Scout now or an automatic check.</p>
 
           <div class="hist-actions">
             <button id="exportCsvBtn" type="button" class="btn btn-outline">Export CSV</button>
@@ -123,7 +123,7 @@
           <label class="setting-row">
             <span>
               <strong>Fill automatically when the login page loads</strong>
-              <small>Only applies inside the popup recovery window unless you turn this on.</small>
+              <small>Only applies inside the popup session refresh unless you turn this on.</small>
             </span>
             <input type="checkbox" data-setting="fillOnLoad">
           </label>
@@ -131,7 +131,7 @@
           <label class="setting-row">
             <span>
               <strong>Auto-fill security answers</strong>
-              <small>Inside a login flow you started, or in the recovery window. Matches each question by its text.</small>
+              <small>Inside a login flow you started, or in the session refresh. Matches each question by its text.</small>
             </span>
             <input type="checkbox" data-setting="autoFillSecurityAnswers">
           </label>
@@ -139,7 +139,7 @@
           <label class="setting-row">
             <span>
               <strong>Auto-click security Continue</strong>
-              <small>Inside a login flow you started, or in the recovery window, once every question has an answer.</small>
+              <small>Inside a login flow you started, or in the session refresh, once every question has an answer.</small>
             </span>
             <input type="checkbox" data-setting="autoClickSecurityContinue">
           </label>
@@ -162,7 +162,7 @@
             <input type="number" min="6" max="30" step="1" data-setting="sessionRefreshMinutes" data-fallback="8" data-depends-on="stayLoggedIn" class="number-input">
           </label>
 
-          <p class="soon">Nothing is filled or clicked on a login page until you press Fill Credentials, unless "Fill automatically" is on. The recovery window signs in on its own.</p>
+          <p class="soon">Nothing is filled or clicked on a login page until you press Fill Credentials, unless "Fill automatically" is on. The session refresh signs in on its own.</p>
         </div>
 
         <div id="panel-schedule" class="tab-panel hidden" role="tabpanel">
@@ -172,10 +172,10 @@
 
           <label class="setting-row">
             <span>
-              <strong>Auto-open recovery window on timeout</strong>
+              <strong>Auto-refresh session on timeout</strong>
               <small>When a check gets no response, Datebird opens a small window to refresh your session. It never opens for anything else.</small>
             </span>
-            <input type="checkbox" data-setting="recovery.autoOpenOnTimeout">
+            <input type="checkbox" data-setting="sessionRefresh.autoRefreshOnTimeout">
           </label>
 
           <div class="setting-row sub-option">
@@ -183,7 +183,7 @@
               <strong>Open after this many timeouts in a row</strong>
               <small>At most one automatic window every 5 minutes.</small>
             </span>
-            <select data-setting="recovery.timeoutsBeforeOpen" data-depends-on="recovery.autoOpenOnTimeout" class="select-input">
+            <select data-setting="sessionRefresh.timeoutsBeforeRefresh" data-depends-on="sessionRefresh.autoRefreshOnTimeout" class="select-input">
               <option value="1">1 timeout</option>
               <option value="2">2 timeouts</option>
               <option value="3">3 timeouts</option>
@@ -192,165 +192,74 @@
         </div>
 
         <div id="panel-notify" class="tab-panel hidden" role="tabpanel">
-          <h3 class="section-header">Voice</h3>
+          <h3 class="section-header">Alerts</h3>
+          <p class="help">Three alerts only: dates found, a human check, and signed out. Everything else is in the Logbook.</p>
+
           <label class="setting-row">
             <span>
-              <strong>Voice style</strong>
-              <small>Recorded voice plays bundled clips when they are included; otherwise the system voice is used.</small>
+              <strong>Sound</strong>
+              <small>A sound for each alert.</small>
             </span>
-            <select data-setting="voice.style" class="select-input">
-              <option value="recorded">Recorded voice</option>
-              <option value="system">System voice</option>
-              <option value="chime">Chime only</option>
-            </select>
+            <input type="checkbox" data-setting="alerts.sound">
           </label>
 
-          <div class="setting-row">
+          <label class="setting-row">
             <span>
-              <strong>Volume</strong>
-              <small id="voiceVolumeLabel">80%</small>
+              <strong>Voice</strong>
+              <small>Reads each alert aloud.</small>
             </span>
-            <input type="range" min="0" max="100" step="5" data-setting="voice.volume" class="range-input">
-          </div>
+            <input type="checkbox" data-setting="alerts.voice">
+          </label>
 
-          <h3 class="section-header">Announcements</h3>
-
-          <div class="voice-row" data-voice-event="loginReady">
-            <strong>Login page is ready</strong>
-            <small>"Datebird here. The login page is ready."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="loginReady">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.loginReady">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="datesFound">
-            <strong>Dates found in your range</strong>
-            <small>"Good news! Dates found in Hyderabad. Earliest: March fifth."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="datesFound">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.datesFound">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="noDates">
-            <strong>No dates (manual check)</strong>
-            <small>"No dates in Hyderabad right now."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="noDates">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.noDates">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="timeout">
-            <strong>Check timed out</strong>
-            <small>"The portal didn't respond. Opening the recovery window."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="timeout">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.timeout">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="signedIn">
-            <strong>Session refreshed</strong>
-            <small>"You're signed in again."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="signedIn">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.signedIn">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="sessionLost">
-            <strong>Session expired</strong>
-            <small>"Your session has expired. Press Open recovery window to sign in again."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="sessionLost">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.sessionLost">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="portalError">
-            <strong>Portal error page</strong>
-            <small>"The portal showed an error. Press Open recovery window to refresh it."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="portalError">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.portalError">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="humanCheck">
-            <strong>Human check showing</strong>
-            <small>"The portal wants a human check. Please tick the box."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="humanCheck">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.humanCheck">
-          </div>
-          <div class="voice-row" data-personal data-voice-event="windowSoon">
-            <strong>Release window in 1 minute</strong>
-            <small>"Release window starts in one minute."</small>
-            <button type="button" class="btn btn-small voice-test" data-voice-test="windowSoon">▶ Test</button>
-            <input type="checkbox" data-setting="voice.events.windowSoon">
-          </div>
+          <label class="setting-row">
+            <span>
+              <strong>Desktop notification for dates found</strong>
+              <small>Clicking it opens the schedule tab.</small>
+            </span>
+            <input type="checkbox" data-setting="alerts.desktop">
+          </label>
 
           <div data-personal>
-          <div id="pauseBox" class="pause-box hidden">
+            <div id="pauseBox" class="pause-box hidden">
             <p id="pauseText"></p>
-            <button id="resumeBtn" type="button" class="btn btn-primary btn-block">Resume checks</button>
+            <button id="resumeBtn" type="button" class="btn btn-primary btn-block">Resume scouting</button>
           </div>
-
-          <label class="setting-row">
-            <span>
-              <strong>Chrome desktop notification</strong>
-              <small>Clicking it focuses the schedule tab.</small>
-            </span>
-            <input type="checkbox" data-setting="notify.desktop">
-          </label>
-
-          <label class="setting-row">
-            <span>
-              <strong>Loud repeating alarm sound</strong>
-              <small>Plays until you dismiss it.</small>
-            </span>
-            <input type="checkbox" data-setting="notify.sound">
-          </label>
-
-          <div class="setting-row sub-option">
-            <span>
-              <strong>Alarm volume</strong>
-              <small id="volumeLabel">80%</small>
-            </span>
-            <input type="range" min="0" max="100" step="5" data-setting="notify.volume" data-depends-on="notify.sound" class="range-input">
-          </div>
-
-          <label class="setting-row">
-            <span>
-              <strong>Flashing tab title</strong>
-              <small>Shows "📅 SLOT FOUND – HYD" in the schedule tab's title.</small>
-            </span>
-            <input type="checkbox" data-setting="notify.flashTitle">
-          </label>
-
-          <button id="testNotifyBtn" type="button" class="btn btn-outline btn-block test-btn">Test notification</button>
-          <p id="testHint" class="soon"></p>
+            <button id="testNotifyBtn" type="button" class="btn btn-outline btn-block test-btn">Test the alert</button>
+            <p id="testHint" class="soon"></p>
           </div>
         </div>
 
         <div id="panel-advanced" class="tab-panel hidden" role="tabpanel">
           <div class="info-box">
-            <p>Advanced options are optional, user-controlled assistance features. You decide whether to enable them, choose the checking frequency, and may stop them at any time.</p>
+            <p>Advanced options are optional. You decide whether to turn them on, choose how often to scout, and can stop them at any time.</p>
             <p>Follow the visa portal's current terms and usage limits. This extension does not solve or bypass CAPTCHAs, waiting rooms, authentication, or rate limits.</p>
           </div>
 
 
-          <h3 class="section-header">Release Window Checks</h3>
+          <h3 class="section-header">Drop times</h3>
 
           <div class="setting-row">
             <span>
-              <strong>Release Window Checks</strong>
-              <small>Inside the windows below, the extension checks automatically at the "Check every" interval, one location at a time in sequence. Outside them, checks run only when you press Check Now.</small>
+              <strong>Drop times</strong>
+              <small>Inside the windows below, the extension checks automatically at the "Check every" interval, one location at a time in sequence. Outside them, checks run only when you press Scout now.</small>
             </span>
             <label class="switch">
-              <input type="checkbox" data-setting="releaseWindows.enabled">
+              <input type="checkbox" data-setting="dropTimes.enabled">
               <span class="slider"></span>
             </label>
           </div>
 
-          <div class="release-box">
-          <label class="setting-row">
-            <span>
-              <strong>Readiness reminder 60 s before a window</strong>
-              <small>A voice line and a desktop notification. No portal request is made.</small>
-            </span>
-            <input type="checkbox" data-setting="releaseWindows.readinessReminder">
-          </label>
-          <div id="releaseRows" class="release-rows"></div>
-          <button id="addWindowBtn" type="button" class="link add-window">+ Add new interval</button>
-          <p id="releaseError" class="error hidden"></p>
+          <div class="drop-box">
+          <div id="dropRows" class="drop-rows"></div>
+          <button id="addDropBtn" type="button" class="link add-window">+ Add new interval</button>
+          <p id="dropError" class="error hidden"></p>
 
           <div class="setting-row sub-option">
             <span>
               <strong>Check every</strong>
-              <small>Automatic checks inside release windows only.</small>
+              <small>Automatic checks inside drop times only.</small>
             </span>
-            <select data-setting="releaseWindows.checkEverySeconds" data-depends-on="releaseWindows.enabled" class="select-input">
+            <select data-setting="dropTimes.checkEverySeconds" data-depends-on="dropTimes.enabled" class="select-input">
               <option value="10">10 s</option>
               <option value="15">15 s</option>
               <option value="20">20 s</option>
@@ -361,6 +270,45 @@
           </div>
           <p class="warn">Checking too fast may trigger <strong>1015 Rate Limit</strong> errors.</p>
           </div>
+
+          <h3 class="section-header">Appearance</h3>
+          <label class="setting-row">
+            <span>
+              <strong>Theme</strong>
+              <small>System follows your browser. Light and dark apply to this panel, the drawer on the portal and the welcome page.</small>
+            </span>
+            <select data-setting="appearance.theme" class="select-input">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <span>
+              <strong>Panel style</strong>
+              <small>On the portal page: Liquid glass (see-through), Frosted (more blur, less see-through) or Solid.</small>
+            </span>
+            <select data-setting="appearance.panelStyle" class="select-input">
+              <option value="auto">Auto: Liquid glass in light, Frosted in dark</option>
+              <option value="glass">Liquid glass</option>
+              <option value="frosted">Frosted</option>
+              <option value="solid">Solid</option>
+            </select>
+          </label>
+
+          <h3 class="section-header">Portal errors</h3>
+          <label class="setting-row">
+            <span>
+              <strong>Pause after error PSE0501 for</strong>
+              <small>Automatic checks stop for this long. Scout now still works, after a confirmation.</small>
+            </span>
+            <select data-setting="pse.pauseHours" class="select-input">
+              <option value="1">1 hour</option>
+              <option value="6">6 hours</option>
+              <option value="24">24 hours</option>
+            </select>
+          </label>
 
           <h3 class="section-header">Your data</h3>
           <div class="setting-row">
@@ -511,11 +459,12 @@
   <script src="../shared/questions.js"></script>
   <script src="../shared/defaults.js"></script>
   <script src="../shared/locations.js"></script>
-  <script src="../shared/release.js"></script>
+  <script src="../shared/drop-ui.js"></script>
   <script src="../shared/alarm.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/config.js"></script>
   <script src="../shared/features.js"></script>
+  <script src="../shared/appearance.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

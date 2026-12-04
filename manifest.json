@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Datebird",
-  "version": "0.2.0",
+  "version": "1.0.0.2",
   "description": "Datebird keeps watch on the U.S. visa scheduling portal for you: quick sign-in, location checks and instant alerts.",
   "permissions": [
     "storage",
     "alarms",
     "notifications",
     "offscreen",
-    "tts"
+    "tts",
+    "sidePanel"
   ],
   "background": {
     "service_worker": "background/service-worker.js"
@@ -42,14 +43,16 @@
         "shared/questions.js",
         "shared/defaults.js",
         "shared/features.js",
+        "shared/appearance.js",
+        "shared/shadow-css.js",
         "shared/storage.js",
         "shared/selectors.js",
         "shared/locations.js",
         "shared/format.js",
         "shared/alarm.js",
         "content/checker.js",
-        "shared/release.js",
-        "shared/windows.js",
+        "shared/drop-ui.js",
+        "shared/drop-times.js",
         "shared/timing.js",
         "shared/scheduler-core.js",
         "content/scheduler.js",
@@ -92,5 +95,11 @@
         "https://*.b2clogin.com/*"
       ]
     }
-  ]
+  ],
+  "side_panel": {
+    "default_path": "sidepanel/index.html"
+  },
+  "author": "swift-guy0",
+  "homepage_url": "https://github.com/swift-guy0/datebird",
+  "version_name": "1.0.0-rc.2"
 }

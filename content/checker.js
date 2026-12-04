@@ -61,7 +61,7 @@
     return /no (appointments?|slots?|dates?)( are| is)? (currently )?available/i.test(document.body.innerText || "");
   }
 
-  // Which portal error is showing: "rateLimit", "sdh", "sessionExpired" or null.
+  // Which portal error is showing: "rateLimit", "portalDown", "sessionExpired" or null.
   // Announcements go to the service worker, which plays them (I2). Never throws.
   function sayVoice(event, params) {
     try {
@@ -81,8 +81,9 @@
     }
     if (!text) return null;
     const p = SEL.errorPatterns;
+    if (p.pse0501 && p.pse0501.test(text)) return "pse0501";
     if (p.rateLimit.test(text)) return "rateLimit";
-    if (p.sdh.test(text)) return "sdh";
+    if (p.portalDown.test(text)) return "portalDown";
     if (p.sessionExpired.test(text)) return "sessionExpired";
     return null;
   }
@@ -104,7 +105,7 @@
 
   // ---------- Waiting for the response ----------
 
-  // Resolves with "calendar", "none", "rateLimit", "sdh", "sessionExpired" or "timeout".
+  // Resolves with "calendar", "none", "rateLimit", "portalDown", "sessionExpired" or "timeout".
   // Only things that happened after `changedAt` count, so an old response can't end this wait.
   //  (a) the appointment request (SEL.appointmentRequestPattern) finished after changedAt;
   //  (b) the calendar or the no-slots message changed;
@@ -202,7 +203,7 @@
   }
 
   // Check one location. Returns { kind, dates }, where kind is "dates", "none", "timeout",
-  // "rateLimit", "sdh" or "sessionExpired".
+  // "rateLimit", "portalDown" or "sessionExpired".
   async function checkOne(guid, timeoutSec) {
     const changedAt = await setLocation(guid);
     const result = await waitForResponse(timeoutSec * 1000, changedAt);
@@ -216,11 +217,12 @@
   // ---------- History (Phase 10) ----------
 
   const RESULT_LABELS = {
+    pse0501: "error:PSE0501",
     dates: "dates",
     none: "none",
     timeout: "timeout",
     rateLimit: "error:1015",
-    sdh: "error:SDH",
+    portalDown: "error:PORTAL_DOWN",
     sessionExpired: "error:session"
   };
 
@@ -247,10 +249,20 @@
     if (kind === "rateLimit") {
       // The scheduler sets the resume time and shows it (it skips this window and the next).
       status(`${code}: rate limited (1015).`, "error");
-    } else if (kind === "sdh") {
-      status("Portal failed (SDH). Try recovery, then check again.", "warn");
-      sayVoice("portalError", {});
-      await S.saveSettings({ pause: { paused: true, reason: "sdh", location: code, dates: [], at: Date.now() } });
+    } else if (kind === "portalDown") {
+      status("Portal unavailable. Refresh the session, then scout again.", "warn");
+      await S.saveSettings({ pause: { paused: true, reason: "portalDown", location: code, dates: [], at: Date.now() } });
+    } else if (kind === "pse0501") {
+      // K4: stop, pause automatic checks for the chosen time, and say so once. No session refresh, no retry.
+      const settings = await S.getSettings();
+      const until = Date.now() + Number(settings.pse.pauseHours || 6) * 3600 * 1000;
+      await S.saveSettings({ pause: { paused: true, reason: "pse0501", location: code, dates: [], at: Date.now(), until } });
+      const clock = new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      status(`Portal error PSE0501. Automatic checks paused until ${clock}.`, "error");
+      const day = Date.now() - 24 * 3600 * 1000;
+      const history = await S.getHistory();
+      const count = history.filter((h) => h.result === "error:PSE0501" && h.t >= day).length;
+      if (count >= 3) emit("db:banner", { kind: "pse0501" });
     } else if (kind === "sessionExpired") {
       status("Session expired. Automatic checks paused until you sign in again.", "warn");
       chrome.runtime.sendMessage({ type: "db:session-lost" }).catch(() => {});
@@ -264,7 +276,7 @@
     await recordHistory(code, guid, outcome, inRange.length, source);
     emit("db:checked", { time: Date.now(), inRange: inRange.length, location: code });
 
-    if (["rateLimit", "sdh", "sessionExpired"].includes(outcome.kind)) {
+    if (["rateLimit", "portalDown", "sessionExpired", "pse0501"].includes(outcome.kind)) {
       await handlePortalState(outcome.kind, code);
       return "portal";
     }
@@ -272,11 +284,12 @@
       status(`${code}: no response (timed out)`, "warn");
       return "timeout";
     }
-    if (outcome.kind === "none" && source === "manual") sayVoice("noDates", { loc: code });
     if (outcome.kind === "none") status(`${code}: no dates in range`, "info");
     else if (!inRange.length) status(`${code}: no dates in range (${outcome.dates.length} outside your range)`, "info");
     else status(`${code}: ${inRange.length} dates in range!`, "success");
 
+    if (source === "manual" && (outcome.kind === "none" || outcome.kind === "dates")) {
+    }
     if (inRange.length) {
       await onFound(guid, code, inRange);
       return "found";
@@ -349,16 +362,12 @@
 
   // Pause automation, highlight the date, notify, and start the alarm and flash.
   async function onFound(guid, code, dates) {
-    const settings = await S.getSettings();
     sayVoice("datesFound", { loc: code, date: dates.slice().sort()[0] });
     await S.saveSettings({ pause: { paused: true, reason: "found", location: code, dates, at: Date.now() } });
     console.log(LOG, `Slot found in ${code}: ${dates.join(", ")}. Automatic checks paused.`);
 
     highlightDate(dates[0]);
-    chrome.runtime.sendMessage({ type: "db:found", location: code, dates }).catch(() => {});
-
-    if (settings.notify.sound) startAlarm(settings.notify.volume);
-    if (settings.notify.flashTitle) startTitleFlash(code);
+    // The sound, the voice and the desktop notification come from the service worker.
     emit("db:alert", { active: true, location: code });
   }
 

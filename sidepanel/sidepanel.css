@@ -1,0 +1,22 @@
+/* Side panel (J1). Same screens as the popup, laid out for a full-height column from 320 px wide. */
+
+html.sidepanel,
+html.sidepanel body {
+  width: 100%;
+  height: 100%;
+  min-width: 320px;
+  overflow: hidden;
+  background: var(--panel-bg);
+  background-attachment: fixed;
+}
+html.sidepanel body { width: auto; height: 100vh; }
+html.sidepanel .db-app { height: 100vh; }
+html.sidepanel .db-main { min-height: 0; }
+html.sidepanel .db-layout { min-height: 100%; }
+html.sidepanel .db-foot,
+html.sidepanel .db-head { backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+
+/* A pleasant right-hand column: the rail stays on the left at any width. */
+@media (min-width: 560px) {
+  html.sidepanel .db-layout { max-width: 720px; margin: 0 auto; }
+}

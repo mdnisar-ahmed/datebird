@@ -3,8 +3,8 @@
 // - Sign-in page: nothing is filled or clicked on load. A panel offers "Fill Credentials".
 //   Pressing it starts a login flow for this tab, fills the form, and clicks Sign In if enabled.
 // - Security-question page: answers fill and Continue clicks only inside a login flow you started,
-//   or in the recovery window. Otherwise the panel offers "Fill Security Answers".
-// - Recovery window: fills and clicks on load (the only fully automatic login).
+//   or in the session refresh. Otherwise the panel offers "Fill Security Answers".
+// - Session refresh: fills and clicks on load (the only fully automatic login).
 // - "Fill automatically when the login page loads" (off) lets a normal tab act without the button.
 // Safety: at most one click per page load, never click through a CAPTCHA or an error message,
 // and pause automatic sign-in after repeated failed clicks.
@@ -163,18 +163,17 @@
   }
 
   // The login panel: a profile picker (if several profiles), the Fill button, and a hint line.
+  let shadowCssText = null; // the on-page stylesheet text (shared/shadow-css.js), loaded once
+  let cssReady = false;
+
   function ensureHost() {
     if (host) return;
     // Get the stylesheet URL before creating anything, so a stale page can't leave a half-built host behind.
-    const cssUrl = chrome.runtime.getURL("content/content.css");
     const newHost = document.createElement("div");
     newHost.id = "db-host";
     const shadow = newHost.attachShadow({ mode: "open" });
-
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = cssUrl;
-    shadow.appendChild(link);
+    window.DB_SHADOW.adoptShadowCss(shadow, shadowCssText);
+    window.DB_APPEARANCE.applyPanelStyle(newHost, settings && settings.appearance && settings.appearance.panelStyle, settings && settings.appearance && settings.appearance.theme);
 
     toastBox = document.createElement("div");
     toastBox.className = "db-toasts";
@@ -189,22 +188,33 @@
     select.title = "Profile";
     select.addEventListener("change", onProfileChange);
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "db-btn";
-    const title = document.createElement("span");
-    title.className = "db-title";
-    const sub = document.createElement("span");
-    sub.className = "db-sub";
+    // The whole pill is the button: [logo] Fill Credentials / Sign in as ni**  (Go)
+    const btn = document.createElement("div");
+    btn.className = "db-btn db-glass";
+    btn.setAttribute("role", "button");
+    btn.tabIndex = 0;
     const logo = document.createElement("img");
     logo.className = "db-logo";
     logo.src = chrome.runtime.getURL("assets/logo.svg");
     logo.alt = "";
-    btn.append(logo, title, sub);
+    const text = document.createElement("span");
+    text.className = "db-text";
+    const title = document.createElement("span");
+    title.className = "db-title";
+    const sub = document.createElement("span");
+    sub.className = "db-sub";
+    text.append(title, sub);
+    const go = document.createElement("span");
+    go.className = "db-go";
+    go.textContent = "Go";
+    btn.append(logo, text, go);
     btn.addEventListener("click", onPanelClick);
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPanelClick(); }
+    });
 
     const hint = document.createElement("div");
-    hint.className = "db-hint";
+    hint.className = "db-hint db-glass";
     hint.hidden = true;
 
     box.append(select, btn, hint);
@@ -231,6 +241,7 @@
   }
 
   function updateUI() {
+    if (!cssReady) return; // the stylesheet is still loading: the panel is built once it is
     const kind = pageKind();
     const show = (kind.signIn || kind.kb) && settings && settings.showLoginButton;
     if (!show) {
@@ -239,8 +250,10 @@
     }
     ensureHost();
     host.style.display = "";
+    window.DB_APPEARANCE.applyAppearance(host, settings.appearance && settings.appearance.theme);
+    window.DB_APPEARANCE.applyPanelStyle(host, settings.appearance && settings.appearance.panelStyle, settings.appearance && settings.appearance.theme);
 
-    if (!signing) panel.title.textContent = kind.signIn ? "👤 Fill Credentials" : "Fill Security Answers";
+    if (!signing) panel.title.textContent = kind.signIn ? "Fill Credentials" : "Fill Security Answers";
     panel.btn.disabled = signing;
 
     if (activeProfile) {
@@ -334,23 +347,23 @@
     writeLoop({ count: failedAutoClicks() + 1, ts: Date.now() });
   }
 
-  // True when this tab is the recovery window the extension opened. The service worker knows that.
-  let recoveryPromise = null;
-  function isRecoveryTab() {
-    if (!recoveryPromise) {
-      recoveryPromise = sendToSW({ type: "db:whoami" }).then((res) => !!(res && res.recovery));
+  // True when this tab is the session refresh the extension opened. The service worker knows that.
+  let refreshPromise = null;
+  function isRefreshTab() {
+    if (!refreshPromise) {
+      refreshPromise = sendToSW({ type: "db:whoami" }).then((res) => !!(res && res.refresh));
     }
-    return recoveryPromise;
+    return refreshPromise;
   }
 
-  // In the recovery window, reaching the home page after login means recovery is done.
-  async function checkRecoveryHome() {
+  // In the session refresh, reaching the home page after login means refresh is done.
+  async function checkRefreshHome() {
     if (!F.automaticLogin) return;
     if (window.top !== window) return;
     if (!SEL.homePath.test(location.pathname)) return;
-    if (await isRecoveryTab()) {
+    if (await isRefreshTab()) {
       // The home page is loaded: wait 2 s, then the window closes itself.
-      setTimeout(() => chrome.runtime.sendMessage({ type: "db:recovery-done" }).catch(() => {}), 2000);
+      setTimeout(() => chrome.runtime.sendMessage({ type: "db:refresh-done" }).catch(() => {}), 2000);
     }
   }
 
@@ -366,13 +379,6 @@
     setTimeout(() => panel.btn.classList.remove("db-pulse"), 3000);
   }
 
-  // Announcements (I2): the service worker plays them, so they work when the tab is in the background.
-  // "Datebird here. The login page is ready." is the login-ready event.
-  function sayVoice(event, params) {
-    try {
-      chrome.runtime.sendMessage({ type: "db:voice", event, params: params || {} }).catch(() => {});
-    } catch (err) { /* the page is closing */ }
-  }
 
   // ---------- Filling ----------
 
@@ -534,6 +540,37 @@
     }
   }
 
+  // J6: after the 5th Fill Credentials, one small non-blocking prompt asks for feedback (once; it can be dismissed for good).
+  async function countFillForFeedback() {
+    try {
+      const d = await chrome.storage.local.get(["fillCount", "feedbackAt", "feedbackDismissed"]);
+      const n = (d.fillCount || 0) + 1;
+      await chrome.storage.local.set({ fillCount: n });
+      if (n !== 5 || d.feedbackDismissed || !window.DB_FEEDBACK.shouldAsk(d.feedbackAt, Date.now())) return;
+      showFeedbackPrompt();
+    } catch (err) { /* storage unavailable: no prompt */ }
+  }
+
+  function showFeedbackPrompt() {
+    try { ensureHost(); } catch (err) { return; }
+    const t = document.createElement("div");
+    t.className = "db-toast db-feedback-prompt";
+    const text = document.createElement("span");
+    text.textContent = "Got 20 seconds? Tell us how Datebird is doing.";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "db-toast-action";
+    open.textContent = "Feedback";
+    open.addEventListener("click", () => { sendToSW({ type: "db:open-feedback" }); t.remove(); });
+    const never = document.createElement("button");
+    never.type = "button";
+    never.className = "db-toast-close";
+    never.textContent = "Don't show again";
+    never.addEventListener("click", () => { chrome.storage.local.set({ feedbackDismissed: true }); t.remove(); });
+    t.append(text, open, never);
+    toastBox.appendChild(t);
+  }
+
   // Pressing Fill Credentials starts a login flow for this tab. The service worker records it.
   async function startLogin() {
     const profile = await S.getActiveProfile();
@@ -541,6 +578,7 @@
     await waitFor(() => document.querySelector(SEL.signIn.username));
     await sendToSW({ type: "db:flow-start", profileId: profile.id });
     fillCredentials(profile);
+    countFillForFeedback();
 
     const cfg = await S.getSettings();
     if (!cfg.autoClickSignIn) {
@@ -553,7 +591,7 @@
     const ok = await clickSubmit("signIn");
     if (!ok) {
       signing = false;
-      panel.title.textContent = "👤 Fill Credentials";
+      panel.title.textContent = "Fill Credentials";
       panel.btn.disabled = false;
     }
   }
@@ -568,7 +606,7 @@
     }
   }
 
-  // ---------- Automatic work (only inside a login flow, the recovery window, or the fill-on-load option) ----------
+  // ---------- Automatic work (only inside a login flow, the session refresh, or the fill-on-load option) ----------
 
   // Runs once per page load for each page type, as the elements appear.
   function runAutomaticWork() {
@@ -603,12 +641,11 @@
 
     const user = await waitFor(() => document.querySelector(SEL.signIn.username));
     if (!user) return;
-    sayVoice("loginReady", {});
 
-    const recovery = await isRecoveryTab();
-    const flow = recovery ? null : await sendToSW({ type: "db:flow-check" });
+    const refresh = await isRefreshTab();
+    const flow = refresh ? null : await sendToSW({ type: "db:flow-check" });
     const inFlow = !!(flow && flow.active);
-    if (!recovery && !inFlow && !settings.fillOnLoad) {
+    if (!refresh && !inFlow && !settings.fillOnLoad) {
       console.log(LOG, "Login page ready. Press Fill Credentials to sign in.");
       return;
     }
@@ -635,10 +672,10 @@
     await refreshActiveProfile();
     if (!settings || settings.masterPause) return;
 
-    const recovery = await isRecoveryTab();
-    const flow = recovery ? null : await sendToSW({ type: "db:flow-check" });
+    const refresh = await isRefreshTab();
+    const flow = refresh ? null : await sendToSW({ type: "db:flow-check" });
     const inFlow = !!(flow && flow.active);
-    if (!recovery && !inFlow) {
+    if (!refresh && !inFlow) {
       console.log(LOG, "Security questions ready. Press Fill Security Answers to continue.");
       return;
     }
@@ -708,9 +745,11 @@
       console.warn(LOG, "Extension was reloaded; refresh this page to use it.");
       return;
     }
+    // Build the panel only once the stylesheet text is known, so the glass is adopted (not a late <link>).
+    window.DB_SHADOW.loadShadowCss().then((text) => { shadowCssText = text; cssReady = true; scheduleUpdate(); });
     refreshActiveProfile().then(endLoginFlow);
     runAutomaticWork();
-    checkRecoveryHome();
+    checkRefreshHome();
     observer.observe(document.documentElement, { childList: true, subtree: true });
 
     // Update the panel right away when the profiles, the active profile or the settings change.

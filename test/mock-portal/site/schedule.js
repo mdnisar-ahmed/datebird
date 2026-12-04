@@ -74,6 +74,13 @@
           setNoSlots(false);
           return;
         }
+        if (res.error === "PSE0501") {
+          setBanner("Unable to load appointment available days. Error PSE0501.");
+          available = new Set();
+          $("#datepicker").hide();
+          setNoSlots(false);
+          return;
+        }
         if (res.error === "session") {
           setBanner("Your session has expired. Please sign in again.");
           available = new Set();
@@ -81,8 +88,8 @@
           setNoSlots(false);
           return;
         }
-        if (res.error === "SDH") {
-          setBanner("SDH: the portal is unavailable.");
+        if (res.error === "PORTAL_DOWN") {
+          setBanner("Portal unavailable.");
           available = new Set();
           $("#datepicker").hide();
           setNoSlots(false);

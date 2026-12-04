@@ -2,14 +2,14 @@
 // be tested with a fake clock in Node. content/scheduler.js wires it to the real browser.
 //
 // Rules (G1–G2):
-//  - Outside release windows there are NO automatic checks. Checks run only when you press
-//    CHECK NOW (the next location in sequence) or ↺ (the last location).
-//  - Inside a release window (Release Window Checks on): the first check fires at the window
+//  - Outside drop times there are NO automatic checks. Checks run only when you press
+//    Scout now (the next location in sequence) or Scout again (the last location).
+//  - Inside a drop time (Drop times on): the first check fires at the window
 //    start. Each later check waits "Check every" (±10 %) after the previous response ends, one
 //    location at a time in chip order. No automatic check starts at or after the window end.
 //  - A settings change only cancels the pending wait and re-plans. It never starts a check at once.
 //  - A 1015 rate limit skips the rest of the current window and the next one.
-//  - While a check is running, extra CHECK NOW / ↺ presses are ignored.
+//  - While a check is running, extra Scout now / Scout again presses are ignored.
 //  - Times are epoch milliseconds everywhere. Any error is logged, shown, and the loop goes back to
 //    IDLE and re-plans. It never stops for good.
 //
@@ -34,9 +34,10 @@
     PAUSED_TIMEOUT: "PAUSED_TIMEOUT",
     PAUSED_USER: "PAUSED_USER",
     PAUSED_HUMAN_CHECK: "PAUSED_HUMAN_CHECK",
+    PAUSED_PORTAL_ERROR: "PAUSED_PORTAL_ERROR",
     NOT_OWNER: "NOT_OWNER"
   };
-  const AUTO_RECOVERY_MIN_GAP_MS = 5 * 60 * 1000;  // at most one automatic recovery window per 5 minutes
+  const AUTO_REFRESH_MIN_GAP_MS = 5 * 60 * 1000;  // at most one automatic session refresh per 5 minutes
   const OWNER_RETRY_MS = 5000;
   const POLL_MS = 1000;                 // re-read the reasons while paused or idle
   const WINDOW_START_SLACK_MS = 2000;   // a loop that wakes up to 2 s late still counts as "at the start"
@@ -61,13 +62,13 @@
     let lastGuid = null;       // last location checked (manual or automatic)
     let lastEnd = 0;           // epoch ms when the last check's response ended
     let windowStartDone = null; // start (ms) of the window in which an automatic check already ran
-    let armed = false;         // the release-window settings changed since the last automatic check
+    let armed = false;         // the drop-time settings changed since the last automatic check
     let due = null;            // planned time of the next automatic check (epoch ms), or null
     let dueWindow = null;      // the window start that `due` belongs to
     let timeouts = 0;          // consecutive timeouts
     let timedOut = false;      // a check timed out: automatic checks stop until Retry or a refreshed session
-    let lastAutoRecoveryAt = 0;
-    let recoveryRunning = false;
+    let lastAutoRefreshAt = 0;
+    let refreshRunning = false;
     let waitCancel = null;     // cancels the current wait
     let chain = Promise.resolve(); // one check at a time (single flight)
     let manualActive = false;  // a manual check is running or queued
@@ -81,7 +82,7 @@
       if (cfg && cfg.debug && cfg.debug.timingLog && deps.log) deps.log(LOG, `[timing ${now()}]`, message);
     }
 
-    // The next manual location: the one after the last checked (what CHECK NOW will check).
+    // The next manual location: the one after the last checked (what Scout now will check).
     function manualNextCode() {
       const sel = C.select();
       if (!sel || !cfg) return "";
@@ -92,11 +93,11 @@
       return codeOf(sel, order[(i + 1) % order.length]);
     }
 
-    // The release-window situation for the panel. Epoch ms only.
+    // The drop-time situation for the panel. Epoch ms only.
     function windowInfo(at) {
-      if (!cfg || !cfg.releaseWindows || !cfg.releaseWindows.enabled || !cfg.releaseWindows.windows.length) return null;
+      if (!cfg || !cfg.dropTimes || !cfg.dropTimes.enabled || !cfg.dropTimes.windows.length) return null;
       try {
-        const ws = W.windowState(at, cfg.releaseWindows.windows, T.tzOffsetAt(at));
+        const ws = W.windowState(at, cfg.dropTimes.windows, T.tzOffsetAt(at));
         return { inWindow: ws.inWindow, start: ws.start, end: ws.end, nextStart: ws.nextStart };
       } catch (err) {
         return null; // a bad time must not break the event path; the loop reports it
@@ -111,7 +112,7 @@
         windows: windowInfo(at),
         now: at
       });
-      // CHECK NOW and ↺ stay disabled while a check is running.
+      // Scout now and Scout again stay disabled while a check is running.
       deps.emit("db:busy", { busy: state === STATE.CHECKING || manualActive });
     }
 
@@ -209,9 +210,15 @@
 
     // ---------- Reasons not to check right now ----------
 
+    // A PSE0501 pause holds only until its end time; after that it no longer blocks automatic checks.
+    function pseActive(pause, at) {
+      return !!(pause && pause.paused && pause.reason === "pse0501" && (pause.until || 0) > at);
+    }
+
     function blockedBy(config, at) {
       if (config.masterPause) return STATE.PAUSED_USER;
-      if (config.pause && config.pause.paused) {
+      if (pseActive(config.pause, at)) return STATE.PAUSED_PORTAL_ERROR;
+      if (config.pause && config.pause.paused && !(config.pause.reason === "pse0501" && !pseActive(config.pause, at))) {
         return config.pause.reason === "found" ? STATE.PAUSED_FOUND : STATE.PAUSED_PORTAL;
       }
       if (config.backoff && config.backoff.until > at) return STATE.PAUSED_RATE_LIMIT;
@@ -225,7 +232,7 @@
     // Returns { at, inWindow, windowStart, end } in epoch ms (or null).
     // `due` is decided once per window and held until a check runs or the settings change.
     function planNext(config, at) {
-      const rw = config.releaseWindows;
+      const rw = config.dropTimes;
       const tz = T.tzOffsetAt(at);
       const ws = W.windowState(at, rw.windows, tz);
 
@@ -283,21 +290,20 @@
 
       const result = await C.handleOutcome(guid, code, outcome, range, source);
       if (result === "timeout") {
-        // No retry: the automatic checks stop here. Retry (Check Now) or a refreshed session starts them again.
+        // No retry: the automatic checks stop here. Retry (Scout now) or a refreshed session starts them again.
         timeouts++;
         timedOut = true;
         const name = prettyName(sel, guid);
         status("Portal not responding (timeout). Session may have expired. Refresh it, then check again.", "warn");
         deps.emit("db:timeout", { active: true, location: code, name, count: timeouts });
-        // I3: the recovery window opens by itself only after a timeout, and only when the setting is on.
-        const rec = config.recovery || {};
-        const after = Math.max(1, Math.min(3, Number(rec.timeoutsBeforeOpen) || 1));
-        const willOpen = !!(rec.autoOpenOnTimeout && deps.requestRecovery && timeouts >= after &&
-          now() - lastAutoRecoveryAt >= AUTO_RECOVERY_MIN_GAP_MS);
-        if (deps.announce) deps.announce("timeout", { name, open: willOpen });
+        // I3: the session refresh opens by itself only after a timeout, and only when the setting is on.
+        const rec = config.sessionRefresh || {};
+        const after = Math.max(1, Math.min(3, Number(rec.timeoutsBeforeRefresh) || 1));
+        const willOpen = !!(rec.autoRefreshOnTimeout && deps.requestRefresh && timeouts >= after &&
+          now() - lastAutoRefreshAt >= AUTO_REFRESH_MIN_GAP_MS);
         if (willOpen) {
-          lastAutoRecoveryAt = now();
-          deps.requestRecovery(true);
+          lastAutoRefreshAt = now();
+          deps.requestRefresh(true);
         }
       } else {
         timeouts = 0;
@@ -313,7 +319,7 @@
     async function applyRateLimit() {
       const at = now();
       const config = await S.getSettings();
-      const windows = config.releaseWindows.windows;
+      const windows = config.dropTimes.windows;
       const tz = T.tzOffsetAt(at);
       const ws = W.windowState(at, windows, tz);
       const first = W.nextWindowStart(at + 1, windows, tz);
@@ -337,9 +343,9 @@
             // and it avoids a storage round trip before each check.
             const config = cfg || (await S.getSettings());
             cfg = config;
-            const rw = config.releaseWindows;
+            const rw = config.dropTimes;
 
-            // Release Window Checks off: nothing automatic. Keep polling cheaply, so a switch back on is noticed.
+            // Drop times off: nothing automatic. Keep polling cheaply, so a switch back on is noticed.
             if (!rw || !rw.enabled || !rw.windows.length) {
               setState(STATE.IDLE);
               await waitMs(POLL_MS);
@@ -426,19 +432,19 @@
       loop();
     }
 
-    // ---------- CHECK NOW and ↺ (manual, one location per press) ----------
+    // ---------- Scout now and Scout again (manual, one location per press) ----------
 
-    // scope "next" (CHECK NOW): the next location in chip order. "last" (↺): the last location checked.
+    // scope "next" (Scout now): the next location in chip order. "last" (Scout again): the last location checked.
     // Presses while a check is running are ignored.
     function checkNow(scope) {
       const sel = C.select();
       if (!sel) return false;
-      if (recoveryRunning) {
-        status("A session recovery is running. Wait for it to finish.", "warn");
+      if (refreshRunning) {
+        status("A session refresh is running. Wait for it to finish.", "warn");
         return false;
       }
       if (deps.humanCheck && deps.humanCheck()) {
-        status("The portal wants a human check. Complete it in the portal, then press Check Now.", "warn");
+        status("The portal wants a human check. Complete it in the portal, then press Scout now.", "warn");
         return false; // nothing is requested while a human check shows
       }
       if (!owner) {
@@ -501,10 +507,10 @@
       if (deps.isHidden()) deps.notifyHidden();
     }
 
-    // Only changes to the release-window settings arm the planner. Other settings only cancel the wait
+    // Only changes to the drop-time settings arm the planner. Other settings only cancel the wait
     // so the loop re-reads them. None of them starts a check.
     function onSettingsChanged(before, after) {
-      const windowsChanged = JSON.stringify(before.releaseWindows) !== JSON.stringify(after.releaseWindows);
+      const windowsChanged = JSON.stringify(before.dropTimes) !== JSON.stringify(after.dropTimes);
       if (windowsChanged) {
         armed = true;
         due = null;
@@ -529,9 +535,9 @@
       ensureLoop();
     }
 
-    // The recovery window is open (true) or finished (false). Checks wait while it is open.
-    function setRecoveryRunning(on) {
-      recoveryRunning = !!on;
+    // The session refresh is open (true) or finished (false). Checks wait while it is open.
+    function setRefreshRunning(on) {
+      refreshRunning = !!on;
       emitState();
     }
 
@@ -540,8 +546,7 @@
       timedOut = false;
       timeouts = 0;
       deps.emit("db:timeout", { active: false });
-      status("Session refreshed ✓ Press Check Now", "success");
-      if (deps.announce) deps.announce("signedIn", {});
+      status("Session refreshed ✓ Press Scout now", "success");
       cancelWait();
       ensureLoop();
     }
@@ -555,13 +560,13 @@
       checkNow,
       onPrepareWindow,
       onSettingsChanged,
-      setRecoveryRunning,
+      setRefreshRunning,
       onSessionRefreshed,
       refresh: emitState,
       planNext: planNextPublic,
       ensureLoop,
       state: () => ({ state, current, next, nextAt, owner, due, armed, windowStartDone }),
-      releaseOwnership: () => { owner = false; }
+      dropOwnership: () => { owner = false; }
     };
   }
 

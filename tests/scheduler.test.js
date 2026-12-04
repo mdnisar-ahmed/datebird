@@ -10,13 +10,13 @@ globalThis.window = globalThis;
 require(path.join(base, "defaults.js"));
 require(path.join(base, "locations.js"));
 require(path.join(base, "format.js"));
-require(path.join(base, "windows.js"));
+require(path.join(base, "drop-times.js"));
 require(path.join(base, "scheduler-core.js"));
 const CORE = globalThis.DB_SCHEDULER_CORE;
 const DEF = globalThis.DB_DEFAULTS;
 const L = globalThis.DB_LOCATIONS;
 const F = globalThis.DB_FORMAT;
-const W = globalThis.DB_WINDOWS;
+const W = globalThis.DB_DROP_TIMES;
 
 // ---------- Fixtures ----------
 
@@ -107,7 +107,7 @@ function makeChecker(clock, log, opts) {
     },
     async handleOutcome(guid, code, outcome) {
       if (outcome.kind === "timeout") return "timeout";
-      if (["rateLimit", "sdh", "sessionExpired"].includes(outcome.kind)) return "portal";
+      if (["rateLimit", "portalDown", "sessionExpired"].includes(outcome.kind)) return "portal";
       if (outcome.kind === "dates") return "found";
       return "ok";
     },
@@ -123,7 +123,7 @@ async function setup({ start = T0, windows = [{ start: 26, duration: 1 }], every
   const log = [];
   let core;
   const storage = makeStorage(DEF.deepMerge({
-    releaseWindows: { enabled: release, checkEverySeconds: every, windows },
+    dropTimes: { enabled: release, checkEverySeconds: every, windows },
     locations: { enabled: locations.map((k) => GUID[k]) },
     check: { lastLocation: null, responseTimeoutSec: 20 }
   }, extra), (before, after) => core.onSettingsChanged(before, after));
@@ -146,7 +146,7 @@ async function setup({ start = T0, windows = [{ start: 26, duration: 1 }], every
     windows: W,
     timing: {
       tzOffsetAt: () => 0,
-      intervalSeconds: (config) => ({ seconds: Math.max(10, config.releaseWindows.checkEverySeconds), inRelease: true }),
+      intervalSeconds: (config) => ({ seconds: Math.max(10, config.dropTimes.checkEverySeconds), inDrop: true }),
       jitteredMs: (seconds) => Math.max(10000, Math.round(seconds * 1000))
     },
     ...hooks
@@ -240,9 +240,9 @@ test("7. the location sequence CHE → HYD → MUM continues across two windows"
 
 test("8. changing the window, the interval and the chips while idle starts zero checks", async () => {
   const { clock, storage, log } = await setup({ start: at(20, 40), windows: [{ start: 26, duration: 1 }] });
-  await storage.saveSettings({ releaseWindows: { checkEverySeconds: 15 } });
+  await storage.saveSettings({ dropTimes: { checkEverySeconds: 15 } });
   await storage.saveSettings({ locations: { enabled: [GUID.HYD] } });
-  await storage.saveSettings({ releaseWindows: { windows: [{ start: 30, duration: 2 }] } });
+  await storage.saveSettings({ dropTimes: { windows: [{ start: 30, duration: 2 }] } });
   await clock.run(at(20, 55));
   assert.equal(startsOf(log).length, 0, "no check while outside every window");
 });
@@ -268,9 +268,9 @@ test("9. a 1015 in window 1 means zero checks in window 2, and checks resume in 
   assert.ok(resumed.length >= 1 && resumed[0] === at(22, 26), "checks resume at 22:26 (window 3)");
 });
 
-// ---------- 10. Release Window Checks off: no automatic checks ----------
+// ---------- 10. Drop times off: no automatic checks ----------
 
-test("10. Release Window Checks off: zero automatic checks over two hours", async () => {
+test("10. Drop times off: zero automatic checks over two hours", async () => {
   const { clock, log } = await setup({
     start: at(20, 0),
     windows: [{ start: 26, duration: 10 }, { start: 56, duration: 10 }],
@@ -280,9 +280,9 @@ test("10. Release Window Checks off: zero automatic checks over two hours", asyn
   assert.equal(startsOf(log).length, 0);
 });
 
-// ---------- 11. CHECK NOW: presses while checking are ignored; one check at a time ----------
+// ---------- 11. Scout now: presses while checking are ignored; one check at a time ----------
 
-test("11. three quick CHECK NOW presses start one check; the presses in between are ignored", async () => {
+test("11. three quick Scout now presses start one check; the presses in between are ignored", async () => {
   const { clock, core, log, stats } = await setup({
     start: at(20, 0),
     windows: [{ start: 26, duration: 1 }],
@@ -322,7 +322,7 @@ test("12. a string time is reported as a clear error, and the loop carries on", 
   let poisoned = false;
   let core;
   const storage = makeStorage({
-    releaseWindows: { enabled: true, checkEverySeconds: 10, windows: [{ start: 0, duration: 10 }] },
+    dropTimes: { enabled: true, checkEverySeconds: 10, windows: [{ start: 0, duration: 10 }] },
     locations: { enabled: [GUID.CHE] }
   }, (b, a) => core.onSettingsChanged(b, a));
   const checker = makeChecker(clock, log, { locations: ["CHE"], latency: () => 1000, outcome: () => ({ kind: "none", dates: [] }) });
@@ -341,7 +341,7 @@ test("12. a string time is reported as a clear error, and the loop carries on", 
     storage, checker, locations: L, format: F, windows: W,
     timing: {
       tzOffsetAt: () => 0,
-      intervalSeconds: (c) => ({ seconds: c.releaseWindows.checkEverySeconds, inRelease: true }),
+      intervalSeconds: (c) => ({ seconds: c.dropTimes.checkEverySeconds, inDrop: true }),
       jitteredMs: (s) => s * 1000
     }
   });
@@ -360,7 +360,7 @@ test("13. after an extension reload the scheduler stops for good and says to ref
   let core;
   let attempts = 0;
   const storage = makeStorage({
-    releaseWindows: { enabled: true, checkEverySeconds: 10, windows: [{ start: 0, duration: 10 }] },
+    dropTimes: { enabled: true, checkEverySeconds: 10, windows: [{ start: 0, duration: 10 }] },
     locations: { enabled: [GUID.CHE] }
   }, (b, a) => core.onSettingsChanged(b, a));
   const checker = makeChecker(clock, log, { locations: ["CHE"], latency: () => 1000, outcome: () => ({ kind: "none", dates: [] }) });
@@ -369,7 +369,7 @@ test("13. after an extension reload the scheduler stops for good and says to ref
     now: () => clock.now(), setTimeout: (fn, ms) => clock.setTimeout(fn, ms), clearTimeout: (h) => clock.clearTimeout(h),
     setInterval: () => 0, random: () => 0.5, claim: async () => true, notifyHidden: () => {}, isHidden: () => false,
     emit: () => {}, log: () => {}, storage, checker, locations: L, format: F, windows: W,
-    timing: { tzOffsetAt: () => 0, intervalSeconds: (c) => ({ seconds: 10, inRelease: true }), jitteredMs: (s) => s * 1000 }
+    timing: { tzOffsetAt: () => 0, intervalSeconds: (c) => ({ seconds: 10, inDrop: true }), jitteredMs: (s) => s * 1000 }
   });
   await core.start();
   await clock.run(at(20, 30));
@@ -393,9 +393,9 @@ test("14. a timeout stops the automatic checks: no further checks, and the state
   assert.equal(core.state().state, "PAUSED_TIMEOUT");
 });
 
-// ---------- 15–16. Recovery window: after two timeouts, only when the setting is on, at most every 5 minutes ----------
+// ---------- 15–16. Session refresh: after two timeouts, only when the setting is on, at most every 5 minutes ----------
 
-async function timeoutRig(autoOpen, timeoutsBeforeOpen = 1) {
+async function timeoutRig(autoOpen, timeoutsBeforeRefresh = 1) {
   let opened = 0;
   const rig = await setup({
     start: at(20, 0),
@@ -403,8 +403,8 @@ async function timeoutRig(autoOpen, timeoutsBeforeOpen = 1) {
     release: false,
     latency: () => 1000,
     outcome: () => ({ kind: "timeout", dates: [] }),
-    extra: { recovery: { autoOpenOnTimeout: autoOpen, timeoutsBeforeOpen } },
-    hooks: { requestRecovery: () => { opened++; } }
+    extra: { sessionRefresh: { autoRefreshOnTimeout: autoOpen, timeoutsBeforeRefresh } },
+    hooks: { requestRefresh: () => { opened++; } }
   });
   return { ...rig, opened: () => opened };
 }
@@ -444,7 +444,7 @@ test("17. open after 1 timeout (the default, I3): the first timeout opens the wi
 
 // ---------- 18. Human check (I3): checks stop, nothing is opened, nothing is worked around ----------
 
-test("18. human check (I3): while it shows, no check runs and no window opens; it resumes only from a new Check Now", async () => {
+test("18. human check (I3): while it shows, no check runs and no window opens; it resumes only from a new Scout now", async () => {
   let human = false;
   let opened = 0;
   let calls = 0;
@@ -454,17 +454,17 @@ test("18. human check (I3): while it shows, no check runs and no window opens; i
     release: true,
     latency: () => 100,
     outcome: () => { calls++; return { kind: "none", dates: [] }; },
-    extra: { recovery: { autoOpenOnTimeout: true, timeoutsBeforeOpen: 1 } },
-    hooks: { humanCheck: () => human, requestRecovery: () => { opened++; } }
+    extra: { sessionRefresh: { autoRefreshOnTimeout: true, timeoutsBeforeRefresh: 1 } },
+    hooks: { humanCheck: () => human, requestRefresh: () => { opened++; } }
   });
   human = true;
   rig.core.checkNow("last");
   await rig.clock.run(at(20, 0) + 5000);
   assert.equal(calls, 0, "no check while the human check shows");
-  assert.equal(opened, 0, "no recovery window opens for a human check");
+  assert.equal(opened, 0, "no session refresh opens for a human check");
   human = false;
   await rig.clock.run(at(20, 0) + 10000);
-  assert.equal(calls, 0, "clearing it does not start checks by itself outside a release window");
+  assert.equal(calls, 0, "clearing it does not start checks by itself outside a drop time");
 });
 
 // ---------- Fixture sanity: the tests really use the core ----------

@@ -38,9 +38,11 @@
     // Matched against the error box text (if its selector is set) or the page text
     // when the page is short (error pages are short). Stop-gap patterns, not confirmed.
     errorPatterns: {
-      sdh: /\bSDH\b|system (is )?(down|unavailable)|temporarily unavailable/i,
+      portalDown: /\bSDH\b|system (is )?(down|unavailable)|temporarily unavailable/i,
       rateLimit: /\b1015\b|rate limit/i,
-      sessionExpired: /session (has )?expired|you have been signed out|sign in again/i
+      sessionExpired: /session (has )?expired|you have been signed out|sign in again/i,
+      // K4: "Unable to load appointment available days" or PSE0501. The calendar is blocked for this account.
+      pse0501: /Unable to load appointment available days|\bPSE0501\b/i
     },
     // Waiting room (Phase 11). TODO (send me the page or its URL): the queue page.
     // Matched against the page URL, or the selector when it is set.

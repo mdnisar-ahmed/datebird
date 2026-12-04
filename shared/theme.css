@@ -7,9 +7,10 @@
 /* :root for the popup and onboarding pages; :host for the Shadow DOM widget (where :root never matches). */
 :root, :host {
   --db-ink:        #1E1B4B;  /* midnight indigo: headers, primary text on light */
-  --db-ink-2:      #312E81;  /* indigo hover / track */
+  --db-ink-2:      #312E81;  /* indigo hover / track / links */
   --db-saffron:    #F59E0B;  /* primary accent, buttons, active states */
   --db-saffron-2:  #FCD34D;  /* highlights */
+  --db-on-accent:  #1E1B4B;  /* text on a saffron background (always dark) */
   --db-paper:      #FBF8F3;  /* warm off-white background */
   --db-card:       #FFFFFF;
   --db-line:       #E7E2D8;  /* warm hairlines */
@@ -21,39 +22,117 @@
   --db-radius-sm:  10px;
   --db-shadow:     0 8px 24px rgba(30, 27, 75, .14);
   --db-text:       var(--db-ink);
+  --db-link:       var(--db-ink-2);
   --db-font:       "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Liquid glass (J1) */
+  --glass-bg:        rgba(255, 255, 255, .58);
+  --glass-border:    rgba(255, 255, 255, .75);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .25);
+  --glass-shadow:    0 10px 30px rgba(30, 27, 75, .18), 0 2px 6px rgba(30, 27, 75, .08);
+  --glass-blur:      blur(22px) saturate(180%);
+  --glass-radius:    22px;
+  --panel-bg:        radial-gradient(circle at 100% 0%, rgba(245, 158, 11, .20), transparent 42%), linear-gradient(160deg, #FBF8F3 0%, #EEEAF8 100%);
+  /* Text tokens (K3, J2): body text meets 4.5:1 on the surface */
+  --d-text:        var(--db-ink);
+  --d-muted:       #6B6577;
+  --d-link:        #312E81;
 }
 
-/* Dark theme: follows the system setting, or data-theme="dark" on the page. */
+/* Dark theme (J2): every text pair meets WCAG AA (body 4.5:1, large text and icons 3:1). Tests: tests/test_contrast.js. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]), :host(:not([data-theme="light"])) {
-    --db-ink:        #F5F3FF;
-    --db-ink-2:      #C7D2FE;
-    --db-saffron:    #FBBF24;
-    --db-saffron-2:  #FDE68A;
-    --db-paper:      #14122B;
-    --db-card:       #1E1B3F;
-    --db-line:       #34306A;
-    --db-muted:      #A9A4C8;
-    --db-good:       #4ADE80;
-    --db-warn:       #FBBF24;
-    --db-bad:        #F87171;
-    --db-shadow:     0 8px 24px rgba(0, 0, 0, .45);
-    --db-text:       var(--db-ink);
+  --db-ink:        #F5F2EA;  /* primary text */
+  --db-ink-2:      #A5B4FC;  /* links */
+  --db-saffron:    #FBBF24;  /* accent */
+  --db-saffron-2:  #FDE68A;
+  --db-on-accent:  #1E1B4B;  /* text on saffron stays dark */
+  --db-paper:      #0E0D18;  /* page */
+  --db-card:       #1B1930;  /* cards (under glass) */
+  --db-line:       #3A3656;
+  --db-muted:      #C3BDD6;  /* secondary text */
+  --db-good:       #86EFAC;
+  --db-warn:       #FCD34D;
+  --db-bad:        #FCA5A5;
+  --db-shadow:     0 8px 24px rgba(0, 0, 0, .45);
+  --db-text:       var(--db-ink);
+  --db-link:       #A5B4FC;
+  --glass-bg:        rgba(22, 20, 38, .88);  /* J2: opaque enough for AA text over any page */
+  --glass-border:    rgba(255, 255, 255, .14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(255, 255, 255, .04);
+  --glass-shadow:    0 10px 30px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  --panel-bg:        radial-gradient(circle at 100% 0%, rgba(251, 191, 36, .12), transparent 42%), linear-gradient(160deg, #1B1740 0%, #0A0912 100%);
+  --d-text:        #F5F2EA;
+  --d-muted:       #C3BDD6;
+  --d-link:        #A5B4FC;
   }
 }
 :root[data-theme="dark"], :host([data-theme="dark"]) {
-  --db-ink:        #F5F3FF;
-  --db-ink-2:      #C7D2FE;
-  --db-saffron:    #FBBF24;
+  --db-ink:        #F5F2EA;  /* primary text */
+  --db-ink-2:      #A5B4FC;  /* links */
+  --db-saffron:    #FBBF24;  /* accent */
   --db-saffron-2:  #FDE68A;
-  --db-paper:      #14122B;
-  --db-card:       #1E1B3F;
-  --db-line:       #34306A;
-  --db-muted:      #A9A4C8;
-  --db-good:       #4ADE80;
-  --db-warn:       #FBBF24;
-  --db-bad:        #F87171;
+  --db-on-accent:  #1E1B4B;  /* text on saffron stays dark */
+  --db-paper:      #0E0D18;  /* page */
+  --db-card:       #1B1930;  /* cards (under glass) */
+  --db-line:       #3A3656;
+  --db-muted:      #C3BDD6;  /* secondary text */
+  --db-good:       #86EFAC;
+  --db-warn:       #FCD34D;
+  --db-bad:        #FCA5A5;
   --db-shadow:     0 8px 24px rgba(0, 0, 0, .45);
   --db-text:       var(--db-ink);
+  --db-link:       #A5B4FC;
+  --glass-bg:        rgba(22, 20, 38, .88);  /* J2: opaque enough for AA text over any page */
+  --glass-border:    rgba(255, 255, 255, .14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(255, 255, 255, .04);
+  --glass-shadow:    0 10px 30px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  --panel-bg:        radial-gradient(circle at 100% 0%, rgba(251, 191, 36, .12), transparent 42%), linear-gradient(160deg, #1B1740 0%, #0A0912 100%);
+  --d-text:        #F5F2EA;
+  --d-muted:       #C3BDD6;
+  --d-link:        #A5B4FC;
+}
+
+/* Reduced transparency and no backdrop filter: solid surfaces instead of glass (J1, accessibility). */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :host { --glass-bg: var(--db-card); --glass-blur: none; }
+}
+
+/* ---------- On-page liquid glass tokens (w-*). The fill is a light tint; the blur does the work. ---------- */
+:root, :host {
+  --w-bg:          rgba(255, 255, 255, .04);
+  --w-tint:        linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 58%);
+  --w-blur:        blur(3px) saturate(170%) brightness(1.04);
+  --w-border:      rgba(255, 255, 255, .6);
+  --w-highlight:   inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .35);
+  --w-shadow:      0 10px 30px rgba(30, 27, 75, .18), 0 2px 6px rgba(30, 27, 75, .10);
+  --w-text:        #14122B;
+  --w-muted:       #3B3856;
+  --w-halo:        0 0 6px rgba(255, 255, 255, .9);
+  --w-saffron:     linear-gradient(rgba(252, 211, 77, .85), rgba(245, 158, 11, .70));
+  --w-radius:      26px;
+  --w-chip-ring:   rgba(20, 18, 43, .14);
+  --w-frost-bg:    rgba(255, 255, 255, .55);
+  --glass-surface: rgba(255, 255, 255, .58);   /* side panel, popup and feedback cards (solid enough to read) */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]), :host(:not([data-theme="light"])) {
+    --w-bg: rgba(18, 16, 36, .22);
+    --w-tint: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 58%);
+    --w-border: rgba(255, 255, 255, .16);
+    --w-highlight: inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .04);
+    --w-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    --w-text: #F5F2EA; --w-muted: #C3BDD6; --w-halo: 0 1px 3px rgba(0, 0, 0, .7);
+    --w-chip-ring: rgba(0, 0, 0, 0); --w-frost-bg: rgba(18, 16, 36, .75);  /* dark Frosted: text passes 4.5:1 even over a white page */
+    --glass-surface: rgba(22, 20, 38, .88);
+  }
+}
+:root[data-theme="dark"], :host([data-theme="dark"]) {
+  --w-bg: rgba(18, 16, 36, .22);
+  --w-tint: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 58%);
+  --w-border: rgba(255, 255, 255, .16);
+  --w-highlight: inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .04);
+  --w-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --w-text: #F5F2EA; --w-muted: #C3BDD6; --w-halo: 0 1px 3px rgba(0, 0, 0, .7);
+  --w-chip-ring: rgba(0, 0, 0, 0); --w-frost-bg: rgba(18, 16, 36, .75);  /* dark Frosted: text passes 4.5:1 even over a white page */
+  --glass-surface: rgba(22, 20, 38, .88);
 }

@@ -51,7 +51,7 @@
       say("Waiting for you to complete the human check in this tab. Checks are paused.", "warn");
     } else {
       stopFlash();
-      say("Thanks! Press Check Now to continue.", "success");
+      say("Thanks! Press Scout now to continue.", "success");
     }
   }
 

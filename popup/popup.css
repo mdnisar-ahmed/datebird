@@ -132,12 +132,12 @@ h3.section-header {
 .setting-row > input[type="checkbox"]:checked::before { transform: translateX(18px); background: #fff; }
 
 .setting-row.sub-option { margin-left: 12px; border-left: 3px solid var(--db-saffron-2); }
-.setting-row.disabled { opacity: 0.5; }
+.setting-row.disabled { opacity: 0.55; }
 .setting-row.disabled input, .setting-row.disabled select { cursor: not-allowed; }
 .disabled-group { opacity: 0.5; }
 .disabled-group select, .disabled-group button { cursor: not-allowed; }
 
-/* Pill switch (Advanced and the release windows): 40 x 22, off = line colour, on = saffron */
+/* Pill switch (Advanced and the drop times): 40 x 22, off = line colour, on = saffron */
 .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 .switch .slider { position: absolute; inset: 0; background: var(--db-line); border-radius: 999px; cursor: pointer; transition: background .15s; }
@@ -166,7 +166,7 @@ h3.section-header {
 .btn:disabled { opacity: .5; cursor: default; }
 .btn-block { width: 100%; }
 .btn-outline { border-color: var(--db-ink); }
-.btn-primary { background: var(--db-saffron); border-color: var(--db-saffron); color: var(--db-ink); }
+.btn-primary { background: var(--db-saffron); border-color: var(--db-saffron); color: var(--db-on-accent); }
 .btn-text { border: 0; background: transparent; padding: 8px 10px; }
 .btn-small { padding: 5px 12px; font-size: 12px; }
 .btn.danger, .link.danger { color: var(--db-bad); }
@@ -183,7 +183,7 @@ h3.section-header {
 .db-avatar {
   width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--db-saffron-2); color: var(--db-ink); font-weight: 800; font-size: 13px;
+  background: var(--db-saffron-2); color: var(--db-on-accent); font-weight: 800; font-size: 13px;
 }
 .profile-info { min-width: 0; flex: 1; }
 .profile-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -207,23 +207,23 @@ h3.section-header {
   border: 1px solid var(--db-line); background: var(--db-card); color: var(--db-muted);
   border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
-.chip.on { background: var(--db-saffron); border-color: var(--db-saffron); color: var(--db-ink); }
+.chip.on { background: var(--db-saffron); border-color: var(--db-saffron); color: var(--db-on-accent); }
 
-/* ---------- Release windows ---------- */
-.release-box {
+/* ---------- Drop times ---------- */
+.drop-box {
   background: var(--db-card); border: 1px solid var(--db-line); border-radius: var(--db-radius-sm);
   padding: 12px; margin: 0 0 8px;
 }
-.release-box > .setting-row.sub-option { margin-left: 0; padding-left: 0; border-left: 0; border-top: 1px solid var(--db-line); }
-.release-rows { display: flex; flex-direction: column; gap: 10px; }
-.release-row { display: flex; flex-direction: column; gap: 4px; }
-.release-row .controls { display: flex; align-items: center; gap: 5px; }
-.release-row .controls label { font-size: 12px; color: var(--db-muted); }
-.release-row .controls select {
+.drop-box > .setting-row.sub-option { margin-left: 0; padding-left: 0; border-left: 0; border-top: 1px solid var(--db-line); }
+.drop-rows { display: flex; flex-direction: column; gap: 10px; }
+.drop-row { display: flex; flex-direction: column; gap: 4px; }
+.drop-row .controls { display: flex; align-items: center; gap: 5px; }
+.drop-row .controls label { font-size: 12px; color: var(--db-muted); }
+.drop-row .controls select {
   width: 82px; font: inherit; font-size: 12px; padding: 5px 6px; border: 1px solid var(--db-line);
   border-radius: 8px; background: var(--db-paper); color: var(--db-ink);
 }
-.release-row .helper { font-size: 11.5px; color: var(--db-muted); }
+.drop-row .helper { font-size: 11.5px; color: var(--db-muted); }
 .delete-btn { margin-left: auto; border: 0; background: none; cursor: pointer; padding: 2px; display: flex; color: var(--db-muted); }
 .delete-btn svg { width: 16px; height: 16px; }
 .add-window { margin: 8px 0 0; font-size: 12px; color: var(--db-ink-2); }
@@ -243,7 +243,7 @@ h3.section-header {
 }
 .pause-box p { margin: 0 0 8px; font-size: 12px; color: var(--db-ink); }
 
-/* ---------- Your Slot History ---------- */
+/* ---------- Logbook ---------- */
 .hist-filters { display: flex; gap: 10px; margin-bottom: 8px; }
 .hist-filters label { flex: 1; font-size: 12px; color: var(--db-muted); display: flex; flex-direction: column; gap: 3px; }
 .hist-filters select { font: inherit; padding: 6px 8px; border: 1px solid var(--db-line); border-radius: 8px; background: var(--db-card); color: var(--db-ink); }
@@ -331,3 +331,44 @@ input.invalid, select.invalid { border-color: var(--db-bad); }
 }
 .voice-row > input[type="checkbox"]:checked { background: var(--db-saffron); }
 .voice-row > input[type="checkbox"]:checked::before { transform: translateX(18px); background: #fff; }
+
+/* ---------- Liquid glass (J1): cards and bars read as glass over the panel's gradient ---------- */
+.setting-row, .profile-row, .voice-row, .drop-box, .info-box, .hist-list, .db-head, .db-foot, .pause-box,
+.hist-counts span, .db-consent {
+  background: var(--glass-surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+.setting-row, .profile-row, .voice-row, .drop-box, .info-box { border-radius: var(--glass-radius); }
+.db-head, .db-foot { background: var(--glass-surface); }
+/* Pill buttons get a subtle top gloss. */
+.btn, .btn-primary {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 55%);
+}
+
+/* No glass support, or reduced transparency: solid surfaces (J1, accessibility). */
+@media (prefers-reduced-transparency: reduce) {
+  .setting-row, .profile-row, .voice-row, .drop-box, .info-box, .hist-list, .db-head, .db-foot, .pause-box {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--db-card);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* K2: the Sound-for choice needs room for its label */
+select[data-setting="alerts.sound"] { width: 190px; }
+
+/* J3: narrow side panel or popup (under 380 px): the six sections become a bottom segmented bar. */
+@media (max-width: 380px) {
+  .db-layout { flex-direction: column-reverse; gap: 8px; }
+  .db-rail { flex-direction: row; width: 100%; position: sticky; bottom: 0; justify-content: space-around; padding: 4px; border-radius: var(--glass-radius); background: var(--glass-surface); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight), var(--glass-shadow); }
+  .db-rail .tab { flex: 1; height: 52px; min-width: 44px; min-height: 44px; font-size: 9px; }
+  .tab.active::before { top: auto; bottom: 2px; left: 25%; right: 25%; width: auto; height: 3px; }
+}
+/* 16 px text in fields on phones, so the browser doesn't zoom in */
+@media (max-width: 600px) {
+  input[type="text"], input[type="password"], input[type="date"], select, textarea { font-size: 16px; }
+}

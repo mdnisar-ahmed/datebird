@@ -1,29 +1,17 @@
-// Announcements (I2). Pure functions, so they can be tested in Node.
-// The service worker plays them: recorded clips from assets/voice/ when they exist, otherwise the
-// system voice (chrome.tts). The chime-only style plays assets/chime.m4a.
+// Alerts. Pure functions, so they can be tested in Node. Three alerts only:
+//   datesFound  Dates found in your range: sound, voice, desktop notification. Stays until dismissed.
+//   humanCheck  A human check is needed: sound once, voice. Stays until the check clears.
+//   signedOut   You are signed out (a session refresh failed): sound once, voice. Stays until you sign in.
+// Everything else goes to the logbook and the button's second line, never to a toast or a sound.
+// The service worker plays them: recorded clips when bundled, otherwise the system voice (chrome.tts).
 (function () {
-  // personalOnly events need the schedule checks, so the public build does not have them.
   const EVENTS = [
-    { id: "loginReady", label: "Login page is ready", defaultOn: true, personalOnly: false, clip: "login-ready",
-      text: () => "Datebird here. The login page is ready." },
-    { id: "datesFound", label: "Dates found in your range", defaultOn: true, personalOnly: true,
+    { id: "datesFound", clip: null, button: "Go to tab",
       text: (p) => `Good news! Dates found in ${locName(p.loc)}. Earliest: ${spokenDate(p.date)}.` },
-    { id: "noDates", label: "No dates (manual Check Now)", defaultOn: false, personalOnly: true, clip: "no-dates",
-      text: (p) => `No dates in ${locName(p.loc)} right now.` },
-    { id: "timeout", label: "Check timed out", defaultOn: true, personalOnly: true, clip: "timeout",
-      text: (p) => p.open
-        ? "The portal didn't respond. Opening the recovery window."
-        : "The portal didn't respond. Press recover to refresh." },
-    { id: "signedIn", label: "Session refreshed", defaultOn: true, personalOnly: true, clip: "signed-in-again",
-      text: () => "You're signed in again." },
-    { id: "sessionLost", label: "Session expired", defaultOn: true, personalOnly: true, clip: "session-expired",
-      text: () => "Your session has expired. Press Open recovery window to sign in again." },
-    { id: "portalError", label: "Portal error page", defaultOn: true, personalOnly: true, clip: "portal-error",
-      text: () => "The portal showed an error. Press Open recovery window to refresh it." },
-    { id: "humanCheck", label: "Human check showing", defaultOn: true, personalOnly: true, clip: "human-check",
+    { id: "humanCheck", clip: "human-check", button: null,
       text: () => "The portal wants a human check. Please tick the box." },
-    { id: "windowSoon", label: "Release window in 1 minute", defaultOn: true, personalOnly: true, clip: "window-1min",
-      text: () => "Release window starts in one minute." }
+    { id: "signedOut", clip: "signed-out", button: "Sign in",
+      text: () => "You're signed out. Please sign in." }
   ];
 
   const LOCATIONS = {
@@ -33,6 +21,9 @@
     MUM: { name: "Mumbai", clip: "loc-mumbai" },
     DEL: { name: "New Delhi", clip: "loc-new-delhi" }
   };
+
+  // The speech volume is fixed (80 %), so there is no setting for it.
+  const SPEECH_VOLUME = 80;
 
   function locName(code) {
     return (LOCATIONS[code] && LOCATIONS[code].name) || code || "your location";
@@ -66,17 +57,14 @@
     return EVENTS.find((e) => e.id === id) || null;
   }
 
-  // The spoken line for an event.
+  // The line for an event (also the toast text).
   function lineFor(id, params) {
     const ev = eventById(id);
     return ev ? ev.text(params || {}) : "";
   }
 
-  // What to play, in order. Each step is {clip} (a recorded file name) or {tts} (text for the system voice).
-  // style: "recorded" (clips when they exist, otherwise the system voice), "system" or "chime".
-  // hasClip(name) says whether a clip file exists.
+  // What to speak, in order. Each step is {clip} (a recorded file name) or {tts} (text for the system voice).
   function segmentsFor(id, params, style, hasClip) {
-    if (style === "chime") return [{ clip: "chime" }];
     if (style === "system") return [{ tts: lineFor(id, params) }];
     const check = typeof hasClip === "function" ? hasClip : () => false;
     const piece = (clip, text) => (clip && check(clip) ? { clip } : { tts: text });
@@ -95,10 +83,10 @@
     return [piece(ev.clip, lineFor(id, params))];
   }
 
-  // A repeat of the same announcement within this many milliseconds is dropped.
-  const DUPLICATE_WINDOW_MS = 10 * 1000;
+  // The same alert within this window is grouped on the toast (×N) and does not sound or speak again.
+  const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
 
-  // True when the announcement should play now. lastPlayed is {key: time}; it is updated when true.
+  // True when the alert should play now. lastPlayed is {key: time}; it is updated when true.
   function shouldPlay(lastPlayed, key, now) {
     const last = lastPlayed[key];
     if (last !== undefined && now - last < DUPLICATE_WINDOW_MS) return false;
@@ -110,15 +98,31 @@
     return id + "|" + JSON.stringify(params || {});
   }
 
-  // Every recorded clip name (assets/voice/<name>.m4a). The chime is assets/chime.m4a.
-  const CLIP_NAMES = [
-    ...EVENTS.map((e) => e.clip).filter(Boolean),
-    ...Object.values(LOCATIONS).map((l) => l.clip),
-    "good-news-dates-found", "earliest"
-  ];
+  // What one alert does, given the settings { sound, voice, desktop }:
+  //  - the sound and the voice follow those switches;
+  //  - the desktop notification is for dates found only;
+  //  - every alert is a toast that stays until it is dismissed or cleared.
+  function alertPlan(eventId, params, alerts) {
+    const ev = eventById(eventId);
+    if (!ev) return null;
+    const a = alerts || {};
+    return {
+      id: eventId,
+      text: lineFor(eventId, params),
+      button: ev.button,
+      toast: true,
+      sticky: true,
+      sound: a.sound !== false,
+      voice: a.voice !== false,
+      desktop: eventId === "datesFound" && a.desktop !== false
+    };
+  }
 
-  const api = { EVENTS, LOCATIONS, CLIP_NAMES, DUPLICATE_WINDOW_MS, eventById, lineFor, segmentsFor, spokenDate,
-    shouldPlay, keyFor, ordinalDay };
+  const api = { EVENTS, LOCATIONS, SPEECH_VOLUME, CLIP_NAMES: [], DUPLICATE_WINDOW_MS, eventById, lineFor, segmentsFor,
+    spokenDate, shouldPlay, keyFor, alertPlan, ordinalDay };
+  // Every recorded clip name (assets/voice/<name>.m4a). The chime is assets/chime.m4a.
+  api.CLIP_NAMES = [...EVENTS.map((e) => e.clip).filter(Boolean),
+    ...Object.values(LOCATIONS).map((l) => l.clip), "good-news-dates-found", "earliest"];
   if (typeof window !== "undefined") window.DB_VOICE = api;
   if (typeof globalThis !== "undefined") globalThis.DB_VOICE = api;
 })();

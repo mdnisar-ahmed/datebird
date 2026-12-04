@@ -23,6 +23,17 @@ Everything is stored in your browser's extension storage on your computer:
 
 Datebird only talks to the visa portal's own pages (`www.usvisascheduling.com`) and its sign-in service (`*.b2clogin.com`), in the same way your browser does when you use the portal yourself.
 
+## Feedback
+
+The feedback page sends nothing on its own. Only when you press **Send feedback** does it open a pre-filled form in a new tab:
+
+- the Tally form (a third-party form service) if the Datebird project has set one up, or
+- a GitHub issue, if not.
+
+What is sent is only what you can see on the page: your rating, the topics you chose, the text you typed, the screenshots you attached (blur anything you want hidden first), and the tech info, if you leave "Include tech info" ticked. The tech info holds the extension version, the build, the browser and system names, your theme, and the last few alert events. Your username, password and security answers are removed from it. You can read the exact text under "See what's included" before you send.
+
+Datebird keeps only the date you last sent feedback, so it doesn't ask again for 14 days.
+
 ## Deleting your data
 
 Open **Welcome & privacy** from the popup footer and press **Delete all my data**, or use **Advanced → Delete all my data** in the personal build. Uninstalling the extension also removes its storage.

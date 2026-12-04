@@ -1,6 +1,6 @@
-// Announcement playback (I2). Loaded by the service worker in both builds.
-// Clips play in an offscreen document; the system voice is chrome.tts. One announcement plays at a time,
-// and a repeat of the same announcement within 10 seconds is dropped.
+// Alerts in the service worker. Loaded by the service worker in both builds.
+// Each alert is planned by DB_VOICE.alertPlan (toast, sound, voice, desktop notification), then played
+// one at a time. A repeat within 2 minutes is grouped on the toast (×N), not played again.
 (function () {
   const V = self.DB_VOICE;
   const SV = self.DB_STORAGE;
@@ -32,14 +32,28 @@
       await chrome.offscreen.createDocument({
         url: "offscreen/offscreen.html",
         reasons: ["AUDIO_PLAYBACK"],
-        justification: "Plays Datebird announcements even when the portal tab is in the background."
+        justification: "Plays Datebird alerts even when the portal tab is in the background."
       });
     } catch (err) { /* already open */ }
     return true;
   }
 
-  // Plays one recorded clip. Resolves when it ends, or after 8 seconds if nothing reports back.
+  // Plays one clip. Resolves when it ends, or after 8 seconds if nothing reports back.
+  // Browsers without an offscreen document (Firefox) play it from the background page.
   function playClip(name, volume) {
+    if (!chrome.offscreen) {
+      return new Promise((resolve) => {
+        try {
+          const audio = new Audio(clipUrl(name));
+          audio.volume = Math.max(0, Math.min(1, (Number(volume) || 0) / 100));
+          audio.onended = resolve;
+          audio.onerror = resolve;
+          audio.play().catch(resolve);
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
     return new Promise(async (resolve) => {
       const id = queue.nextId++;
       const timer = setTimeout(() => { queue.pending.delete(id); resolve(); }, 8000);
@@ -56,7 +70,9 @@
   }
 
   // Speaks text with the most natural installed voice for the browser language. Resolves at the end.
+  // Without chrome.tts (Firefox) the line is skipped.
   function speakText(text, volume) {
+    if (!chrome.tts) return Promise.resolve();
     return new Promise((resolve) => {
       const timer = setTimeout(resolve, 15000);
       const finish = () => { clearTimeout(timer); resolve(); };
@@ -91,36 +107,63 @@
     } catch (err) { /* the log is for tests and debugging only */ }
   }
 
-  // Announces an event. options.test plays it even when the event is off or it repeats (the popup's ▶ button).
+  // Sends a message to the schedule tabs (the on-page panel shows the toasts).
+  async function toScheduleTabs(message) {
+    try {
+      const data = await chrome.storage.session.get("dbSession");
+      const tabs = (data.dbSession && data.dbSession.scheduleTabs) || [];
+      for (const id of tabs) chrome.tabs.sendMessage(id, message).catch(() => {});
+    } catch (err) { /* no schedule tab */ }
+  }
+
+  // A desktop notification (personal build: needs the permission). Only for dates found.
+  function notifyFound(text, tabId) {
+    if (!chrome.notifications) return;
+    chrome.notifications.create("dbFound:" + (tabId || 0), {
+      type: "basic",
+      iconUrl: "icons/icon-128.png",
+      title: "Slot found",
+      message: text,
+      priority: 2,
+      requireInteraction: true
+    }, () => { void chrome.runtime.lastError; });
+  }
+
+  // Plays one alert. test = the popup's test button: it plays now, whatever the settings say.
   async function announce(eventId, params, options) {
     const opts = options || {};
     const settings = await SV.getSettings();
-    const voice = { ...settings.voice, ...(opts.voice || {}) };
-    if (!opts.test) {
-      if (!voice.events || !voice.events[eventId]) return;
-      if (!V.shouldPlay(queue.last, V.keyFor(eventId, params), Date.now())) return;
+    const now = Date.now();
+    let plan;
+    if (opts.test) {
+      plan = { id: eventId, text: V.lineFor(eventId, params), button: null, toast: false, sticky: false, sound: true, voice: true, desktop: false };
+    } else {
+      plan = V.alertPlan(eventId, params, settings.alerts);
+      if (!plan) return;
+      if (!V.shouldPlay(queue.last, V.keyFor(eventId, params), now)) {
+        // The same alert again within 2 minutes: grouped on the toast, not sounded or spoken again.
+        toScheduleTabs({ type: "db:toast", id: eventId, text: plan.text, button: plan.button, sticky: true, repeat: true });
+        return;
+      }
     }
+    if (plan.toast && !opts.test) toScheduleTabs({ type: "db:toast", id: eventId, text: plan.text, button: plan.button, sticky: true, repeat: false });
+    if (plan.desktop && !opts.test) notifyFound(plan.text, opts.tabId);
+    await logPlay({ event: eventId, sound: !!plan.sound, voice: !!plan.voice, toast: !!plan.toast, at: now, test: !!opts.test });
+
     await checkClips();
-    const segments = V.segmentsFor(eventId, params, voice.style, (n) => queue.clipAvailable.get(n) === true);
-    await logPlay({ event: eventId, style: voice.style, at: Date.now(), test: !!opts.test });
+    const steps = [];
+    if (plan.sound) steps.push({ clip: "chime" });
+    if (plan.voice) {
+      const hasClip = (n) => queue.clipAvailable.get(n) === true;
+      steps.push(...V.segmentsFor(eventId, params, "recorded", hasClip));
+    }
     queue.chain = queue.chain.then(async () => {
-      for (const seg of segments) {
-        if (seg.clip) await playClip(seg.clip, voice.volume);
-        else if (seg.tts) await speakText(seg.tts, voice.volume);
+      for (const seg of steps) {
+        if (seg.clip) await playClip(seg.clip, V.SPEECH_VOLUME);
+        else if (seg.tts) await speakText(seg.tts, V.SPEECH_VOLUME);
       }
     }).catch(() => {});
     return queue.chain;
-  }
-
-  // A window one minute away: a desktop notification too (personal build only; needs the permission).
-  function notifyWindowSoon() {
-    if (!chrome.notifications) return;
-    chrome.notifications.create("dbWindow:" + Date.now(), {
-      type: "basic",
-      iconUrl: "icons/icon-128.png",
-      title: "Datebird",
-      message: "Release window starts in one minute. Make sure you're signed in and no human check is showing."
-    }, () => { void chrome.runtime.lastError; });
   }
 
   self.dbAnnounce = announce;
@@ -133,12 +176,11 @@
       return false;
     }
     if (msg.type === "db:voice") {
-      announce(msg.event, msg.params).catch(() => {});
+      announce(msg.event, msg.params, { tabId: sender.tab ? sender.tab.id : undefined }).catch(() => {});
       return false;
     }
     if (msg.type === "db:voice-test") {
-      announce(msg.event, msg.params || {}, { test: true, voice: { style: msg.style, volume: msg.volume } })
-        .then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+      announce(msg.event, msg.params || {}, { test: true }).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
       return true;
     }
     if (msg.type === "db:human-check") {
@@ -146,13 +188,10 @@
       if (msg.active && sender.tab) {
         chrome.windows.update(sender.tab.windowId, { focused: true }).catch(() => {});
         chrome.tabs.update(sender.tab.id, { active: true }).catch(() => {});
-        announce("humanCheck", {}).catch(() => {});
+        announce("humanCheck", {}, { tabId: sender.tab.id }).catch(() => {});
+      } else if (!msg.active) {
+        toScheduleTabs({ type: "db:toast-clear", id: "humanCheck" });
       }
-      return false;
-    }
-    if (msg.type === "db:readiness") {
-      announce("windowSoon", {}).catch(() => {});
-      notifyWindowSoon();
       return false;
     }
     return false;

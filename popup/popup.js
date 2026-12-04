@@ -355,7 +355,7 @@
 
     wireTabs();
     wireSettings();
-    $("addWindowBtn").addEventListener("click", addReleaseWindow);
+    $("addDropBtn").addEventListener("click", addDropTime);
     wireFooter();
     $("testNotifyBtn").addEventListener("click", testNotification);
     $("histLoc").addEventListener("change", renderHistory);
@@ -363,44 +363,6 @@
     $("exportCsvBtn").addEventListener("click", exportHistoryCsv);
     $("clearHistBtn").addEventListener("click", onClearHistory);
     $("resumeBtn").addEventListener("click", resumeFromPopup);
-    document.querySelector('[data-setting="notify.volume"]').addEventListener("input", setVolumeLabel);
-    wireVoiceTests();
-  }
-
-  // ---------- Voice (I2): ▶ Test buttons and the volume label ----------
-
-  // Sample details for each event, so the test line reads like a real one.
-  const VOICE_SAMPLES = {
-    datesFound: { loc: "HYD", date: "2027-03-05" },
-    noDates: { loc: "HYD" },
-    timeout: { open: true }
-  };
-
-  function setVoiceVolumeLabel() {
-    const slider = document.querySelector('[data-setting="voice.volume"]');
-    const label = $("voiceVolumeLabel");
-    if (slider && label) label.textContent = slider.value + "%";
-  }
-
-  function wireVoiceTests() {
-    document.querySelector('[data-setting="voice.volume"]')?.addEventListener("input", setVoiceVolumeLabel);
-    document.querySelectorAll("[data-voice-test]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const style = document.querySelector('[data-setting="voice.style"]').value;
-        const volume = Number(document.querySelector('[data-setting="voice.volume"]').value);
-        btn.disabled = true;
-        try {
-          await chrome.runtime.sendMessage({
-            type: "db:voice-test", event: btn.dataset.voiceTest,
-            params: VOICE_SAMPLES[btn.dataset.voiceTest] || {}, style, volume
-          });
-        } catch (err) {
-          console.warn(LOG, "Voice test failed:", err);
-        } finally {
-          btn.disabled = false;
-        }
-      });
-    });
   }
 
   // ---------- Settings checkboxes ----------
@@ -457,7 +419,7 @@
   // Do not lose a pending edit if the popup closes within the 500 ms.
   window.addEventListener("pagehide", flushSettings);
 
-  // data-setting may be a dotted path such as "releaseWindows.checkEverySeconds".
+  // data-setting may be a dotted path such as "dropTimes.checkEverySeconds".
   function nestedPatch(path, value) {
     return path.split(".").reverse().reduce((acc, key) => ({ [key]: acc }), value);
   }
@@ -483,8 +445,8 @@
       input.disabled = !enabled;
       input.closest(".setting-row").classList.toggle("disabled", !enabled);
     });
-    const release = document.querySelector('[data-setting="releaseWindows.enabled"]');
-    setReleaseDisabled(!(release && release.checked));
+    const release = document.querySelector('[data-setting="dropTimes.enabled"]');
+    setDropDisabled(!(release && release.checked));
     const master = document.querySelector('[data-setting="masterPause"]');
     $("masterBanner").classList.toggle("hidden", !(master && master.checked));
     const pill = $("statusPill");
@@ -495,22 +457,22 @@
     }
   }
 
-  // ---------- Release Window Checks (Advanced tab) ----------
+  // ---------- Drop times (Advanced tab) ----------
 
-  let releaseDraft = [];
+  let dropDraft = [];
 
   function minuteLabel(n) {
     return ":" + String(n).padStart(2, "0");
   }
 
   // Start and duration dropdowns for one row, a helper line, and a delete button.
-  function renderReleaseRows() {
-    const RELEASE = window.DB_RELEASE;
-    const box = $("releaseRows");
+  function renderDropRows() {
+    const RELEASE = window.DB_DROP_UI;
+    const box = $("dropRows");
     box.textContent = "";
-    releaseDraft.forEach((w, index) => {
+    dropDraft.forEach((w, index) => {
       const row = document.createElement("div");
-      row.className = "release-row";
+      row.className = "drop-row";
 
       const controls = document.createElement("div");
       controls.className = "controls";
@@ -536,12 +498,12 @@
       // Red outline trash icon (fixed markup, no user content).
       del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
       del.addEventListener("click", () => {
-        releaseDraft.splice(index, 1);
-        saveReleaseDraft();
+        dropDraft.splice(index, 1);
+        saveDropDraft();
       });
 
-      start.addEventListener("change", () => { w.start = Number(start.value); saveReleaseDraft(); });
-      duration.addEventListener("change", () => { w.duration = Number(duration.value); saveReleaseDraft(); });
+      start.addEventListener("change", () => { w.start = Number(start.value); saveDropDraft(); });
+      duration.addEventListener("change", () => { w.duration = Number(duration.value); saveDropDraft(); });
 
       controls.append(startLabel, start, durLabel, duration, del);
 
@@ -555,8 +517,8 @@
   }
 
   // Overlap or invalid values give an error string. Null means the set is valid.
-  function releaseProblem(windows) {
-    const RELEASE = window.DB_RELEASE;
+  function dropProblem(windows) {
+    const RELEASE = window.DB_DROP_UI;
     if (windows.some((w) => !RELEASE.isValidWindow(w))) return "Each interval needs a start and a 1–10 minute duration.";
     const pair = RELEASE.findOverlap(windows);
     if (pair) {
@@ -568,10 +530,10 @@
   }
 
   // Re-render the draft. Save only when valid. An invalid draft is kept on screen with an error.
-  async function saveReleaseDraft() {
-    renderReleaseRows();
-    const problem = releaseProblem(releaseDraft);
-    const errorBox = $("releaseError");
+  async function saveDropDraft() {
+    renderDropRows();
+    const problem = dropProblem(dropDraft);
+    const errorBox = $("dropError");
     if (problem) {
       errorBox.textContent = problem;
       errorBox.classList.remove("hidden");
@@ -579,37 +541,37 @@
     }
     errorBox.textContent = "";
     errorBox.classList.add("hidden");
-    queueSave({ releaseWindows: { windows: releaseDraft.map((w) => ({ start: w.start, duration: w.duration })) } });
+    queueSave({ dropTimes: { windows: dropDraft.map((w) => ({ start: w.start, duration: w.duration })) } });
   }
 
-  async function addReleaseWindow() {
-    const RELEASE = window.DB_RELEASE;
+  async function addDropTime() {
+    const RELEASE = window.DB_DROP_UI;
     // Start at the first minute not already covered, so a new row is usually valid.
-    const used = new Set(releaseDraft.flatMap((w) => RELEASE.coveredMinutes(w)));
+    const used = new Set(dropDraft.flatMap((w) => RELEASE.coveredMinutes(w)));
     let start = 0;
     while (start < 60 && used.has(start)) start++;
-    releaseDraft.push({ start: start < 60 ? start : 0, duration: 2 });
-    saveReleaseDraft();
+    dropDraft.push({ start: start < 60 ? start : 0, duration: 2 });
+    saveDropDraft();
   }
 
-  function setReleaseDisabled(disabled) {
-    const box = $("releaseRows");
+  function setDropDisabled(disabled) {
+    const box = $("dropRows");
     if (!box) return;
     box.classList.toggle("disabled-group", disabled);
     box.querySelectorAll("select, button").forEach((n) => (n.disabled = disabled));
-    $("addWindowBtn").disabled = disabled;
-    $("addWindowBtn").classList.toggle("disabled-group", disabled);
+    $("addDropBtn").disabled = disabled;
+    $("addDropBtn").classList.toggle("disabled-group", disabled);
   }
 
-  async function loadReleaseWindows() {
+  async function loadDropTimes() {
     const settings = await S.getSettings();
-    releaseDraft = settings.releaseWindows.windows.map((w) => ({ start: w.start, duration: w.duration }));
-    renderReleaseRows();
+    dropDraft = settings.dropTimes.windows.map((w) => ({ start: w.start, duration: w.duration }));
+    renderDropRows();
     updateDependencies();
   }
 
 
-  // ---------- Your Slot History tab (Phase 10) ----------
+  // ---------- Logbook tab (Phase 10) ----------
 
   let historyAll = [];
   let clearArmed = false;
@@ -705,30 +667,12 @@
 
   // ---------- Get Notified tab (Phase 8) ----------
 
-  function setVolumeLabel() {
-    const slider = document.querySelector('[data-setting="notify.volume"]');
-    if (slider) $("volumeLabel").textContent = slider.value + "%";
-    setVoiceVolumeLabel();
-  }
-
-  // Test: a desktop notification (if on) and a short alarm burst (if on). Runs from the click, so sound is allowed.
+  // Test: a desktop notification (if on), and the alert itself with its sound and voice.
   async function testNotification() {
     const settings = await S.getSettings();
-    const hints = [];
-    if (settings.notify.desktop) {
-      chrome.runtime.sendMessage({ type: "db:test-notification" }).catch(() => {});
-      hints.push("notification sent");
-    }
-    if (settings.notify.sound) {
-      const handle = window.DB_ALARM.start(settings.notify.volume, () => {
-        $("testHint").textContent = "The browser blocked the sound. Click once and try again.";
-      });
-      setTimeout(() => handle.stop(), 3000);
-      hints.push("alarm for 3 seconds");
-    }
-    $("testHint").textContent = hints.length
-      ? "Test: " + hints.join(", ") + "."
-      : "Turn on a notification or the alarm first.";
+    chrome.runtime.sendMessage({ type: "db:voice-test", event: "datesFound", params: { loc: "HYD", date: "2027-03-05" } }).catch(() => {});
+    if (settings.alerts.desktop) chrome.runtime.sendMessage({ type: "db:test-notification" }).catch(() => {});
+    $("testHint").textContent = settings.alerts.desktop ? "Test: alert and notification sent." : "Test: alert sent.";
   }
 
   async function renderPause() {
@@ -740,7 +684,7 @@
       const dates = p.dates.join(", ");
       const why = {
         found: `Slot found in ${p.location}` + (dates ? ` (${dates}).` : "."),
-        sdh: "The portal failed (SDH). Open the recovery window from the schedule page, then check again.",
+        portalDown: "The portal is unavailable. Refresh the session from the schedule page, then scout again.",
         session: "The session was lost. Sign in again, then resume checks."
       }[p.reason] || "Automatic checks are paused.";
       $("pauseText").textContent = `${why} Manual checks still work.`;
@@ -851,7 +795,7 @@
     $("closeProfiles").addEventListener("click", () => setProfilesOpen(false));
     $("footerAdd").addEventListener("click", () => openForm(null));
     $("openWelcome").addEventListener("click", openWelcome);
-    if (window.DB_CONFIG) $("feedbackLink").href = window.DB_CONFIG.feedbackUrl;
+    $("feedbackLink").href = chrome.runtime.getURL("feedback/index.html");
     $("openWelcomeBanner").addEventListener("click", openWelcome);
     $("deleteAllBtn")?.addEventListener("click", deleteAllData);
   }
@@ -860,14 +804,19 @@
     for (let i = 1; i <= 3; i++) populateQuestionSelect($("q" + i));
     wireEvents();
     await applySettings();
-    await loadReleaseWindows();
+    await loadDropTimes();
     await renderScheduleChips();
     await renderPause();
-    setVolumeLabel();
     showView("list");
     await renderList();
     applyBuildFeatures();
     await renderConsent();
+    applyTheme(await window.DB_STORAGE.getSettings().then((st) => st.appearance.theme));
+    document.querySelector('[data-setting="appearance.theme"]')?.addEventListener("change", (e) => applyTheme(e.target.value));
+  }
+
+  function applyTheme(theme) {
+    window.DB_APPEARANCE.applyAppearance(document.documentElement, theme);
   }
 
   function openWelcome() {
@@ -890,8 +839,7 @@
   function applyBuildFeatures() {
     const F = window.DB_FEATURES || { automation: false };
     if (F.automation) return;
-    // Alerts stays: it holds the voice settings. Everything personal inside it is removed below.
-    for (const key of ["history", "waiting", "schedule", "advanced"]) {
+    for (const key of ["history", "waiting", "schedule", "notify", "advanced"]) {
       document.querySelector('.db-rail [data-tab="' + key + '"]')?.remove();
       document.getElementById("panel-" + key)?.remove();
     }

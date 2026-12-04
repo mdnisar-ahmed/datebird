@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datebird feedback</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="feedback.css">
+</head>
+<body>
+  <main class="fb" id="form">
+    <h1>How's Datebird working for you?</h1>
+
+    <div class="ratings" role="radiogroup" aria-label="Rating (required)">
+      <button type="button" class="rate" data-rating="1" role="radio" aria-checked="false" aria-label="1 of 5: not good">😣</button>
+      <button type="button" class="rate" data-rating="2" role="radio" aria-checked="false" aria-label="2 of 5">🙁</button>
+      <button type="button" class="rate" data-rating="3" role="radio" aria-checked="false" aria-label="3 of 5">😐</button>
+      <button type="button" class="rate" data-rating="4" role="radio" aria-checked="false" aria-label="4 of 5">🙂</button>
+      <button type="button" class="rate" data-rating="5" role="radio" aria-checked="false" aria-label="5 of 5: great">🤩</button>
+    </div>
+
+    <p class="label">What is it about? <span class="muted">(tap any)</span></p>
+    <div class="topics" id="topics"></div>
+
+    <label class="label" for="message">Tell us more <span class="muted">(optional)</span></label>
+    <textarea id="message" rows="2" maxlength="500" placeholder="A few words is plenty"></textarea>
+    <p class="count"><span id="count">0</span>/500</p>
+
+    <p class="label">Screenshot <span class="muted">(optional, up to 2)</span></p>
+    <div class="drop" id="drop" tabindex="0">
+      <span>Drop, paste (Ctrl/Cmd+V) or <button type="button" class="link" id="pick">choose a file</button></span>
+      <input type="file" id="file" accept="image/png,image/jpeg" multiple hidden>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <p class="muted small">PNG or JPG, up to 10 MB. Use <strong>Blur</strong> to hide usernames or answers before you send.</p>
+
+    <label class="tech"><input type="checkbox" id="tech" checked> Include tech info</label>
+    <details class="expander"><summary>See what's included</summary><pre id="techText"></pre></details>
+
+    <button type="button" class="btn primary" id="send" disabled>Send feedback</button>
+    <p class="muted small" id="sendHint">Pick a rating to send.</p>
+    <p class="small"><a id="githubLink" href="#" target="_blank" rel="noopener">Prefer GitHub? Open an issue</a></p>
+  </main>
+
+  <section class="fb done hidden" id="thanks" aria-live="polite">
+    <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>Thank you</h1>
+    <p>Your feedback is on its way. You won't be asked again for 14 days.</p>
+    <button type="button" class="btn" id="close">Close</button>
+  </section>
+
+  <dialog id="blur">
+    <p class="label">Drag boxes over anything to hide</p>
+    <canvas id="blurCanvas"></canvas>
+    <div class="row">
+      <button type="button" class="btn" id="blurReset">Reset</button>
+      <button type="button" class="btn" id="blurCancel">Cancel</button>
+      <button type="button" class="btn primary" id="blurSave">Save blurred image</button>
+    </div>
+  </dialog>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/features.js"></script>
+  <script src="../shared/defaults.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/appearance.js"></script>
+  <script src="feedback-core.js"></script>
+  <script src="feedback.js"></script>
+</body>
+</html>

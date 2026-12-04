@@ -1,4 +1,4 @@
-// Release windows (Phase 7): minutes of each hour when checks run more often.
+// Drop times (Phase 7): minutes of each hour when checks run more often.
 // A window {start, duration} covers the minutes start … start+duration-1 (mod 60).
 // "Runs from :26 up to :28" means minutes 26 and 27. The end minute is not included.
 // Pure functions, no DOM, so they can be tested in Node.
@@ -33,7 +33,7 @@
   }
 
   // True when the date's minute is covered by any window.
-  function inReleaseWindow(date, windows) {
+  function inDropTime(date, windows) {
     const m = date.getMinutes();
     return (windows || []).some((w) => coveredMinutes(w).includes(m));
   }
@@ -41,12 +41,12 @@
   // Seconds from `date` until the next covered minute starts. 0 if already inside.
   // Null if there are no windows.
   function secondsToNextWindow(date, windows) {
-    if (inReleaseWindow(date, windows)) return 0;
+    if (inDropTime(date, windows)) return 0;
     const base = new Date(date);
     base.setSeconds(0, 0);
     for (let k = 1; k <= 60; k++) {
       const t = new Date(base.getTime() + k * 60000);
-      if (inReleaseWindow(t, windows)) return Math.max(0, (t.getTime() - date.getTime()) / 1000);
+      if (inDropTime(t, windows)) return Math.max(0, (t.getTime() - date.getTime()) / 1000);
     }
     return null;
   }
@@ -61,8 +61,8 @@
 
   const api = {
     MIN_CHECK_SECONDS, coveredMinutes, isValidWindow, findOverlap,
-    inReleaseWindow, secondsToNextWindow, startLabel, endLabel
+    inDropTime, secondsToNextWindow, startLabel, endLabel
   };
-  if (typeof window !== "undefined") window.DB_RELEASE = api;
-  if (typeof globalThis !== "undefined") globalThis.DB_RELEASE = api;
+  if (typeof window !== "undefined") window.DB_DROP_UI = api;
+  if (typeof globalThis !== "undefined") globalThis.DB_DROP_UI = api;
 })();

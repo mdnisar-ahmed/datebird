@@ -67,6 +67,8 @@ function handle(req, res) {
   const u = new URL(req.url, `http://localhost:${PORT}`);
   const now = Date.now();
 
+  if (u.pathname === "/favicon.ico") return send(res, 204, "", "image/x-icon");
+
   // ---- control API ----
   if (u.pathname === "/__mock/set") {
     if (u.searchParams.has("latencyMs")) state.latencyMs = Number(u.searchParams.get("latencyMs"));

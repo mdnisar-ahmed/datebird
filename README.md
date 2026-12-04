@@ -12,7 +12,7 @@
 Datebird is a Chrome extension for the U.S. visa scheduling portal.
 
 - **Quick sign-in.** Press *Fill Credentials* on the sign-in page to fill your username and password, then answer the security questions. You still choose when to sign in, unless you turn auto-click on.
-- **Location checks.** On the schedule page, check one location at a time with *CHECK NOW*. Automatic checks run only inside the release windows you choose, at the interval you set.
+- **Location checks.** On the schedule page, check one location at a time with *Scout now*. Automatic checks run only inside the drop times you choose, at the interval you set.
 - **Found-slot alerts.** When a date in your range appears, Datebird highlights it, pauses automation and focuses *Submit*. It never picks a slot and never clicks Submit. You do that.
 - **Privacy first.** Everything stays in your browser. There is no account, no server and no tracking. See the [privacy notice](docs/privacy.html).
 
@@ -51,7 +51,7 @@ Then load `dist-public/` or `dist-personal/` with *Load unpacked*.
 | Build | Folder | What it has |
 |---|---|---|
 | Public | `dist-public/` | Login helper: profiles, Fill Credentials, security answers, the welcome page, privacy and delete-all. No checks, no alarms, no notifications. |
-| Personal | `dist-personal/` | Everything above, plus schedule checks, release windows, recovery window, waiting-room watch and found-slot alerts. |
+| Personal | `dist-personal/` | Everything above, plus schedule checks, drop times, session refresh, waiting-room watch and found-slot alerts. |
 
 The personal build is for your own use. Do not publish it.
 

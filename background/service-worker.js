@@ -1,9 +1,14 @@
 // Service worker. Responsibilities:
 //  - the session-refresh timer (chrome.alarms; it only messages a tab, it never checks slots);
 //  - which schedule tab owns the check scheduler (one owner, so checks never run twice);
-//  - notifications, session loss and recovery, and the rate-limit back-off state.
+//  - notifications, session loss and refresh, and the rate-limit back-off state.
 // It does NOT start slot checks. The check scheduler (content/scheduler.js) does, in one tab.
-importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/storage.js", "../shared/windows.js",
+// J1: the toolbar icon opens the side panel where it exists (Chrome). Other browsers keep the popup.
+if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+}
+
+importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/storage.js", "../shared/drop-times.js",
   "../shared/voice.js", "voice-queue.js");
 
 (function () {
@@ -67,11 +72,12 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
   }
 
   chrome.alarms.onAlarm.addListener(async (alarm) => {
-    if (alarm.name === RECOVERY_CHECK_ALARM) {
-      // The recovery window has been open for 3 minutes without finishing: say so, and leave it open.
+    if (alarm.name === REFRESH_CHECK_ALARM) {
+      // The session refresh has been open for 3 minutes without finishing: say so, and leave it open.
       const s = await getSession();
-      if (s.recovery) {
-        await broadcastToSchedule({ type: "db:recovery-state", running: true, text: "Recovery didn't finish: check the recovery window", kind: "warn" });
+      if (s.refresh) {
+        await broadcastToSchedule({ type: "db:refresh-state", running: true, text: "Refresh didn't finish: check the session refresh", kind: "warn" });
+        dbAnnounce("signedOut", {}).catch(() => {});
       }
       return;
     }
@@ -100,7 +106,7 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
       before.sessionRefreshMinutes !== after.sessionRefreshMinutes;
     const backoffChanged = JSON.stringify(before.backoff) !== JSON.stringify(after.backoff);
     if (sessionChanged || backoffChanged || before.masterPause !== after.masterPause) scheduleSessionRefresh();
-    const windowsChanged = JSON.stringify(before.releaseWindows) !== JSON.stringify(after.releaseWindows);
+    const windowsChanged = JSON.stringify(before.dropTimes) !== JSON.stringify(after.dropTimes);
     if (windowsChanged || before.masterPause !== after.masterPause) scheduleWindowPrep();
   });
 
@@ -134,7 +140,7 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
     return true;
   }
 
-  async function releaseScheduler(tabId) {
+  async function dropScheduler(tabId) {
     const s = await getSession();
     if (s.schedulerTab === tabId) await setSession({ schedulerTab: null });
   }
@@ -142,21 +148,6 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
   // ---------- Notifications (Phase 8, Phase 11) ----------
 
   const FOUND_PREFIX = "dbFound:";
-
-  // Desktop notification for a found slot. Its id carries the tab id, so a click can focus that tab.
-  async function notifyFound(msg, tabId) {
-    const settings = await S.getSettings();
-    if (!settings.notify.desktop) return;
-    const dates = (msg.dates || []).join(", ");
-    chrome.notifications.create(FOUND_PREFIX + (tabId || 0), {
-      type: "basic",
-      iconUrl: "icons/icon-128.png",
-      title: `Slot found in ${msg.location}`,
-      message: dates ? `Dates in your range: ${dates}` : "A slot is available.",
-      priority: 2,
-      requireInteraction: true
-    });
-  }
 
   // Clicking a found-slot notification focuses the schedule tab that found it.
   chrome.notifications.onClicked.addListener(async (id) => {
@@ -173,17 +164,17 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
     }
   });
 
-  // ---------- Recovery, session loss and rate limits (Phase 9) ----------
+  // ---------- Refresh, session loss and rate limits (Phase 9) ----------
 
   const PORTAL_HOME = "https://www.usvisascheduling.com/en-US/";
   const SESSION_KEY = "dbSession";
   const SELECTORS_LOGIN_HOST = self.DB_SELECTORS.loginHostPattern;
 
-  // Per-browser-session state: schedule tabs, the scheduler owner, the recovery window, and resume flag.
+  // Per-browser-session state: schedule tabs, the scheduler owner, the session refresh, and resume flag.
   async function getSession() {
     const data = await chrome.storage.session.get(SESSION_KEY);
     return Object.assign(
-      { recovery: null, scheduleTabs: [], scheduleUrls: {}, resumeAutomation: false, schedulerTab: null },
+      { refresh: null, scheduleTabs: [], scheduleUrls: {}, resumeAutomation: false, schedulerTab: null },
       data[SESSION_KEY] || {}
     );
   }
@@ -193,83 +184,83 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
     await chrome.storage.session.set({ [SESSION_KEY]: Object.assign({}, current, patch) });
   }
 
-  const RECOVERY_CHECK_ALARM = "db-recovery-check";
-  const RECOVERY_STALL_MS = 3 * 60 * 1000;
-  const AUTO_RECOVERY_GAP_MS = 5 * 60 * 1000;
+  const REFRESH_CHECK_ALARM = "db-refresh-check";
+  const REFRESH_STALL_MS = 3 * 60 * 1000;
+  const AUTO_REFRESH_GAP_MS = 5 * 60 * 1000;
 
   async function broadcastToSchedule(message) {
     const s = await getSession();
     for (const id of s.scheduleTabs || []) chrome.tabs.sendMessage(id, message).catch(() => {});
   }
 
-  // One recovery window at a time. Requests queue up, so two quick clicks can't open two windows.
-  let recoveryQueue = Promise.resolve();
-  function openRecoveryWindow() {
-    const run = () => openRecoveryWindowOnce();
-    recoveryQueue = recoveryQueue.then(run, run);
-    return recoveryQueue;
+  // One session refresh at a time. Requests queue up, so two quick clicks can't open two windows.
+  let refreshQueue = Promise.resolve();
+  function openRefreshWindow() {
+    const run = () => openRefreshWindowOnce();
+    refreshQueue = refreshQueue.then(run, run);
+    return refreshQueue;
   }
 
   // If the window is open, focus it instead of opening another.
-  async function openRecoveryWindowOnce() {
+  async function openRefreshWindowOnce() {
     const s = await getSession();
-    if (s.recovery) {
+    if (s.refresh) {
       try {
-        await chrome.windows.update(s.recovery.windowId, { focused: true });
+        await chrome.windows.update(s.refresh.windowId, { focused: true });
         return;
       } catch (err) { /* it was closed; open a new one */ }
     }
     const win = await chrome.windows.create({ type: "popup", width: 500, height: 700, url: PORTAL_HOME });
-    await setSession({ recovery: { windowId: win.id, tabId: win.tabs[0].id } });
-    await chrome.alarms.create(RECOVERY_CHECK_ALARM, { when: Date.now() + RECOVERY_STALL_MS });
-    await broadcastToSchedule({ type: "db:recovery-state", running: true, text: "Refreshing session…", kind: "info" });
-    console.log(LOG, "Recovery window opened");
+    await setSession({ refresh: { windowId: win.id, tabId: win.tabs[0].id } });
+    await chrome.alarms.create(REFRESH_CHECK_ALARM, { when: Date.now() + REFRESH_STALL_MS });
+    await broadcastToSchedule({ type: "db:refresh-state", running: true, text: "Refreshing session…", kind: "info" });
+    console.log(LOG, "Session refresh opened");
   }
 
-  // The "Open recovery window" button (auto = false), or an automatic request after a check timeout
+  // The "Refresh session" button (auto = false), or an automatic request after a check timeout
   // (auto = true, I3). Automatic requests are only made by the scheduler after a timeout, and only
   // when the setting is on. At most once every 5 minutes.
-  async function handleOpenRecovery(auto) {
-    if (!auto) return openRecoveryWindow();
+  async function handleRefreshSession(auto) {
+    if (!auto) return openRefreshWindow();
     const settings = await S.getSettings();
-    if (!settings.recovery.autoOpenOnTimeout || settings.masterPause) return;
+    if (!settings.sessionRefresh.autoRefreshOnTimeout || settings.masterPause) return;
     const s = await getSession();
-    if (s.lastAutoRecoveryAt && Date.now() - s.lastAutoRecoveryAt < AUTO_RECOVERY_GAP_MS) return;
-    await setSession({ lastAutoRecoveryAt: Date.now() });
-    return openRecoveryWindow();
+    if (s.lastAutoRefreshAt && Date.now() - s.lastAutoRefreshAt < AUTO_REFRESH_GAP_MS) return;
+    await setSession({ lastAutoRefreshAt: Date.now() });
+    return openRefreshWindow();
   }
 
-  async function closeRecoveryWindow() {
+  async function closeRefreshWindow() {
     const s = await getSession();
-    if (!s.recovery) return;
+    if (!s.refresh) return;
     try {
-      await chrome.windows.remove(s.recovery.windowId);
+      await chrome.windows.remove(s.refresh.windowId);
     } catch (err) { /* already closed */ }
-    await setSession({ recovery: null });
+    await setSession({ refresh: null });
   }
 
-  // A schedule tab moved to the login host: pause automation and say so. The recovery window is
-  // never opened by itself for this (I3): the panel shows the Open recovery window button.
+  // A schedule tab moved to the login host: pause automation and say so. The session refresh is
+  // never opened by itself for this (I3): the panel shows the Refresh session button.
   async function onSessionLost() {
     const settings = await S.getSettings();
     if (settings.pause.paused) return;
     await S.saveSettings({ pause: { paused: true, reason: "session", location: "", dates: [], at: Date.now() } });
-    await setSession({ resumeAutomation: !!(settings.releaseWindows && settings.releaseWindows.enabled) });
+    await setSession({ resumeAutomation: !!(settings.dropTimes && settings.dropTimes.enabled) });
     console.log(LOG, "Session lost: automatic checks paused");
-    dbAnnounce("sessionLost", {}).catch(() => {});
+    dbAnnounce("signedOut", {}).catch(() => {});
   }
 
-  // The recovery tab reached the home page after logging in: close it, reload the schedule tabs,
+  // The refresh tab reached the home page after logging in: close it, reload the schedule tabs,
   // and resume checks if they were running before.
-  async function finishRecovery() {
+  async function finishRefresh() {
     const s = await getSession();
     const settings = await S.getSettings();
     if (s.resumeAutomation && settings.pause.paused && settings.pause.reason === "session") {
       await S.saveSettings({ pause: { paused: false, reason: "", location: "", dates: [], at: 0 } });
     }
-    await closeRecoveryWindow();
-    await chrome.alarms.clear(RECOVERY_CHECK_ALARM);
-    await broadcastToSchedule({ type: "db:recovery-state", running: false });
+    await closeRefreshWindow();
+    await chrome.alarms.clear(REFRESH_CHECK_ALARM);
+    await broadcastToSchedule({ type: "db:refresh-state", running: false });
     // The tabs reload once; each one is then told the session was refreshed.
     await setSession({ refreshedTabs: s.scheduleTabs || [] });
     for (const id of s.scheduleTabs) {
@@ -279,7 +270,7 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
         else await chrome.tabs.reload(id);
       } catch (err) { /* tab was closed */ }
     }
-    console.log(LOG, "Recovery finished; schedule tabs reloaded");
+    console.log(LOG, "Refresh finished; schedule tabs reloaded");
   }
 
 
@@ -294,13 +285,9 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
         type: "basic",
         iconUrl: "icons/icon-128.png",
         title: "Keep the schedule tab visible",
-        message: "Keep the schedule tab visible for release-window checks.",
+        message: "Keep the schedule tab visible for drop-time checks.",
         priority: 2
       });
-      return false;
-    }
-    if (msg.type === "db:found") {
-      notifyFound(msg, tabId);
       return false;
     }
     if (msg.type === "db:my-turn") {
@@ -361,7 +348,7 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
       chrome.action.openPopup().catch(() => {});
       return false;
     }
-    // The schedule tab asks on load whether it was reloaded after a recovery. Asking is reliable; a timer is not.
+    // The schedule tab asks on load whether it was reloaded after a refresh. Asking is reliable; a timer is not.
     if (msg.type === "db:check-refreshed" && tabId) {
       getSession().then(async (s) => {
         const pending = s.refreshedTabs || [];
@@ -375,8 +362,8 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
       claimScheduler(tabId).then((owner) => sendResponse({ owner }));
       return true; // async response
     }
-    if (msg.type === "db:release-scheduler" && tabId) {
-      releaseScheduler(tabId);
+    if (msg.type === "db:drop-scheduler" && tabId) {
+      dropScheduler(tabId);
       return false;
     }
     if (msg.type === "db:schedule-page" && tabId) {
@@ -391,17 +378,21 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
       return false;
     }
     if (msg.type === "db:whoami") {
-      getSession().then((s) => sendResponse({ recovery: !!(s.recovery && tabId === s.recovery.tabId) }));
+      getSession().then((s) => sendResponse({ refresh: !!(s.refresh && tabId === s.refresh.tabId) }));
       return true; // async response
     }
-    if (msg.type === "db:recovery-done") {
+    if (msg.type === "db:refresh-done") {
       getSession().then((s) => {
-        if (s.recovery && tabId === s.recovery.tabId) finishRecovery();
+        if (s.refresh && tabId === s.refresh.tabId) finishRefresh();
       });
       return false;
     }
-    if (msg.type === "db:open-recovery") {
-      handleOpenRecovery(!!msg.auto);
+    if (msg.type === "db:open-feedback") {
+      chrome.tabs.create({ url: chrome.runtime.getURL("feedback/index.html") }).catch(() => {});
+      return false;
+    }
+    if (msg.type === "db:refresh-session") {
+      handleRefreshSession(!!msg.auto);
       return false;
     }
     if (msg.type === "db:session-lost") {
@@ -425,7 +416,7 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
   chrome.tabs.onRemoved.addListener((tabId) => {
     getSession().then((s) => {
       const patch = { scheduleTabs: s.scheduleTabs.filter((id) => id !== tabId) };
-      if (s.recovery && s.recovery.tabId === tabId) patch.recovery = null;
+      if (s.refresh && s.refresh.tabId === tabId) patch.refresh = null;
       if (s.schedulerTab === tabId) patch.schedulerTab = null;
       setSession(patch);
     });
@@ -435,7 +426,7 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
     });
   });
 
-  // ---------- Window preparation (G2): wake 20 s before each release window ----------
+  // ---------- Window preparation (G2): wake 20 s before each drop time ----------
 
   const PREP_ALARM = "db-window-prep";
   const PREP_LEAD_MS = 20 * 1000;
@@ -444,15 +435,15 @@ importScripts("../shared/defaults.js", "../shared/selectors.js", "../shared/stor
   async function scheduleWindowPrep() {
     await chrome.alarms.clear(PREP_ALARM);
     const s = await S.getSettings();
-    const rw = s.releaseWindows;
+    const rw = s.dropTimes;
     if (!rw || !rw.enabled || !rw.windows.length || s.masterPause) return;
     const now = Date.now();
     const tz = -new Date(now).getTimezoneOffset() * 60000;
-    const start = self.DB_WINDOWS.nextWindowStart(now + 1, rw.windows, tz);
+    const start = self.DB_DROP_TIMES.nextWindowStart(now + 1, rw.windows, tz);
     if (start === null) return;
     await setSession({ prepStart: start });
     await chrome.alarms.create(PREP_ALARM, { when: Math.max(now + 1000, start - PREP_LEAD_MS) });
-    console.log(LOG, `Release window prepared: next start at ${start} (epoch ms)`);
+    console.log(LOG, `Drop time prepared: next start at ${start} (epoch ms)`);
   }
 
   // 20 s before a window: tell the schedule tabs to re-plan, then prepare the window after.

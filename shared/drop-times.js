@@ -1,4 +1,4 @@
-// Release-window maths (G1). Pure functions over epoch milliseconds.
+// Drop-time maths (G1). Pure functions over epoch milliseconds.
 // Rules:
 //  - every time is a finite number of epoch milliseconds; anything else throws a TypeError;
 //  - no Date objects are created here, so nothing turns into a string on the way through;
@@ -75,6 +75,6 @@
   }
 
   const api = { MINUTE, HOUR, assertMs, assertWindows, windowState, nextWindowStart };
-  if (typeof window !== "undefined") window.DB_WINDOWS = api;
-  if (typeof globalThis !== "undefined") globalThis.DB_WINDOWS = api;
+  if (typeof window !== "undefined") window.DB_DROP_TIMES = api;
+  if (typeof globalThis !== "undefined") globalThis.DB_DROP_TIMES = api;
 })();

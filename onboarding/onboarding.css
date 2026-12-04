@@ -16,7 +16,7 @@ a { color: var(--db-ink-2); font-weight: 700; }
 .ack input { width: 18px; height: 18px; accent-color: var(--db-saffron); margin-top: 2px; }
 .btn { font: inherit; font-weight: 800; border-radius: 999px; padding: 12px 22px; cursor: pointer; border: 1.5px solid var(--db-ink); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn-primary { background: var(--db-saffron); color: var(--db-ink); border-color: var(--db-saffron); }
+.btn-primary { background: var(--db-saffron); color: var(--db-on-accent); border-color: var(--db-saffron); }
 .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--db-ink-2); cursor: pointer; }
 .link.danger { color: var(--db-bad); }
 .small { font-size: 13px; color: var(--db-muted); margin: 0; }
