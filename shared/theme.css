@@ -1,0 +1,59 @@
+/* Datebird design tokens (R3). Shared by the popup, the on-page widget and the onboarding page. */
+@font-face { font-family: "Manrope"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/fonts/manrope-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 600; font-style: normal; font-display: swap; src: url("../assets/fonts/manrope-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; font-style: normal; font-display: swap; src: url("../assets/fonts/manrope-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 800; font-style: normal; font-display: swap; src: url("../assets/fonts/manrope-latin-800-normal.woff2") format("woff2"); }
+
+/* :root for the popup and onboarding pages; :host for the Shadow DOM widget (where :root never matches). */
+:root, :host {
+  --db-ink:        #1E1B4B;  /* midnight indigo: headers, primary text on light */
+  --db-ink-2:      #312E81;  /* indigo hover / track */
+  --db-saffron:    #F59E0B;  /* primary accent, buttons, active states */
+  --db-saffron-2:  #FCD34D;  /* highlights */
+  --db-paper:      #FBF8F3;  /* warm off-white background */
+  --db-card:       #FFFFFF;
+  --db-line:       #E7E2D8;  /* warm hairlines */
+  --db-muted:      #6B6577;  /* secondary text */
+  --db-good:       #15803D;
+  --db-warn:       #B45309;
+  --db-bad:        #B91C1C;
+  --db-radius:     14px;
+  --db-radius-sm:  10px;
+  --db-shadow:     0 8px 24px rgba(30, 27, 75, .14);
+  --db-text:       var(--db-ink);
+  --db-font:       "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Dark theme: follows the system setting, or data-theme="dark" on the page. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]), :host(:not([data-theme="light"])) {
+    --db-ink:        #F5F3FF;
+    --db-ink-2:      #C7D2FE;
+    --db-saffron:    #FBBF24;
+    --db-saffron-2:  #FDE68A;
+    --db-paper:      #14122B;
+    --db-card:       #1E1B3F;
+    --db-line:       #34306A;
+    --db-muted:      #A9A4C8;
+    --db-good:       #4ADE80;
+    --db-warn:       #FBBF24;
+    --db-bad:        #F87171;
+    --db-shadow:     0 8px 24px rgba(0, 0, 0, .45);
+    --db-text:       var(--db-ink);
+  }
+}
+:root[data-theme="dark"], :host([data-theme="dark"]) {
+  --db-ink:        #F5F3FF;
+  --db-ink-2:      #C7D2FE;
+  --db-saffron:    #FBBF24;
+  --db-saffron-2:  #FDE68A;
+  --db-paper:      #14122B;
+  --db-card:       #1E1B3F;
+  --db-line:       #34306A;
+  --db-muted:      #A9A4C8;
+  --db-good:       #4ADE80;
+  --db-warn:       #FBBF24;
+  --db-bad:        #F87171;
+  --db-shadow:     0 8px 24px rgba(0, 0, 0, .45);
+  --db-text:       var(--db-ink);
+}

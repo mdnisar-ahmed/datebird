@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in Datebird is not working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste your username, password, security answers or any personal details.** Replace them with placeholders.
+  - type: input
+    id: version
+    attributes:
+      label: Datebird version
+      placeholder: "0.1.0 (from chrome://extensions)"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Which build?
+      options:
+        - Public (login helper)
+        - Personal (everything)
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version and operating system
+      placeholder: "Chrome 13x on macOS 15"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the sign-in page
+        2. Press Fill Credentials
+        3. ...
+  - type: textarea
+    id: console
+    attributes:
+      label: Console messages (optional)
+      description: Open the page's DevTools console and paste any lines starting with [Datebird]. Remove anything personal.
+      render: text

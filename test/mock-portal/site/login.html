@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sign in</title></head>
+<body>
+  <h1>User Details</h1>
+  <form onsubmit="return false">
+    <label>Username* <input id="signInName" type="text" autocomplete="off"></label>
+    <label>Password* <input id="password" type="password" autocomplete="off"></label>
+    <button id="continue" type="button" aria-label="Sign In">Sign In</button>
+  </form>
+  <script>
+    document.getElementById("continue").addEventListener("click", function () {
+      var u = document.getElementById("signInName").value;
+      var p = document.getElementById("password").value;
+      if (!u || !p) return;
+      location.href = "/security.html";
+    });
+  </script>
+</body>
+</html>

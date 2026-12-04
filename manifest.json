@@ -1,0 +1,93 @@
+{
+  "manifest_version": 3,
+  "name": "Datebird",
+  "version": "0.1.0",
+  "description": "Datebird keeps watch on the U.S. visa scheduling portal for you: quick sign-in, location checks and instant alerts.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "host_permissions": [
+    "https://www.usvisascheduling.com/*",
+    "https://*.b2clogin.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Datebird",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.usvisascheduling.com/*",
+        "https://*.b2clogin.com/*"
+      ],
+      "js": [
+        "shared/questions.js",
+        "shared/defaults.js",
+        "shared/features.js",
+        "shared/storage.js",
+        "shared/selectors.js",
+        "shared/locations.js",
+        "shared/format.js",
+        "shared/alarm.js",
+        "content/checker.js",
+        "shared/release.js",
+        "shared/windows.js",
+        "shared/timing.js",
+        "shared/scheduler-core.js",
+        "content/scheduler.js",
+        "content/schedule-panel.js",
+        "content/waiting-room.js",
+        "content/content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.usvisascheduling.com/*",
+        "https://*.b2clogin.com/*"
+      ],
+      "js": [
+        "content/page-hook.js"
+      ],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/content.css",
+        "assets/chime.m4a",
+        "assets/logo.svg",
+        "shared/theme.css",
+        "assets/fonts/manrope-latin-400-normal.woff2",
+        "assets/fonts/manrope-latin-600-normal.woff2",
+        "assets/fonts/manrope-latin-700-normal.woff2",
+        "assets/fonts/manrope-latin-800-normal.woff2"
+      ],
+      "matches": [
+        "http://localhost:8787/*",
+        "https://www.usvisascheduling.com/*",
+        "https://*.b2clogin.com/*"
+      ]
+    }
+  ]
+}

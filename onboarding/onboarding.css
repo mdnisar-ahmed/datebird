@@ -1,0 +1,25 @@
+/* Welcome page (R7). Full tab, light and dark via shared/theme.css. */
+body { margin: 0; background: var(--db-paper); color: var(--db-ink); font-family: var(--db-font); line-height: 1.5; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+.brand { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.brand img { width: 48px; height: 48px; }
+h1 { font-size: 26px; font-weight: 800; margin: 0; }
+h2 { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+.tagline { margin: 2px 0 0; color: var(--db-muted); }
+.card { background: var(--db-card); border: 1px solid var(--db-line); border-radius: var(--db-radius); padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--db-shadow); }
+.card p, .card li { font-size: 14px; margin: 0 0 8px; }
+.card ul { margin: 0; padding-left: 20px; }
+.warn-card { border-color: var(--db-warn); }
+a { color: var(--db-ink-2); font-weight: 700; }
+.actions { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.ack { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.ack input { width: 18px; height: 18px; accent-color: var(--db-saffron); margin-top: 2px; }
+.btn { font: inherit; font-weight: 800; border-radius: 999px; padding: 12px 22px; cursor: pointer; border: 1.5px solid var(--db-ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--db-saffron); color: var(--db-ink); border-color: var(--db-saffron); }
+.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--db-ink-2); cursor: pointer; }
+.link.danger { color: var(--db-bad); }
+.small { font-size: 13px; color: var(--db-muted); margin: 0; }
+.done { font-weight: 700; color: var(--db-good); margin: 0; }
+.hidden { display: none !important; }
+:focus-visible { outline: 2px solid var(--db-saffron); outline-offset: 2px; }

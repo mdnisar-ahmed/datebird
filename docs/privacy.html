@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datebird privacy notice</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <style>
+    body { margin: 0; background: var(--db-paper); color: var(--db-ink); font-family: var(--db-font); line-height: 1.6; }
+    main { max-width: 680px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { font-size: 26px; font-weight: 800; }
+    h2 { font-size: 17px; font-weight: 800; margin-top: 28px; }
+    a { color: var(--db-ink-2); font-weight: 700; }
+    .meta { color: var(--db-muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Datebird privacy notice</h1>
+    <p class="meta">Last updated: 2026-12-02 (version 0.1.0)</p>
+    <p>Datebird is a Chrome extension. It helps you sign in to the U.S. visa scheduling portal and, in the personal build, watches the schedule page for open dates in your range.</p>
+
+    <h2>What Datebird stores</h2>
+    <p>Everything is stored in your browser's extension storage on your computer:</p>
+    <ul>
+      <li><strong>Profiles</strong>: applicant name (optional), username, password (optional), the three security questions and your answers, and an optional date range.</li>
+      <li><strong>Settings</strong>: which features are on, the locations in your rotation, the check timing and your alert preferences.</li>
+      <li><strong>Check history</strong>: the time, the location code and the result of each check. The last 500 checks are kept.</li>
+      <li><strong>Consent</strong>: the date you accepted the welcome page.</li>
+    </ul>
+
+    <h2>What Datebird does not do</h2>
+    <ul>
+      <li>It does not send your profiles, settings, history or any other data to any server operated by the Datebird project. There is no account, no analytics and no tracking.</li>
+      <li>It does not book or submit a visa appointment for you.</li>
+      <li>It does not solve CAPTCHAs or get past waiting rooms or authentication challenges.</li>
+    </ul>
+
+    <h2>Where the data goes</h2>
+    <p>Datebird only talks to the visa portal's own pages (<code>www.usvisascheduling.com</code>) and its sign-in service (<code>*.b2clogin.com</code>), the same way your browser does when you use the portal yourself.</p>
+
+    <h2>Deleting your data</h2>
+    <p>Open <strong>Welcome &amp; privacy</strong> from the popup footer and press <strong>Delete all my data</strong>, or use <strong>Advanced → Delete all my data</strong> in the personal build. Uninstalling the extension also removes its storage.</p>
+
+    <h2>Passwords</h2>
+    <p>Passwords and security answers are stored in plain text in extension storage on your computer, because the extension must enter them for you. Anyone with access to your unlocked computer and Chrome profile can read them. Use a profile on a computer you trust, and delete the profile when you stop using Datebird.</p>
+
+    <h2>Contact</h2>
+    <p>[contact email or form link]</p>
+  </main>
+</body>
+</html>

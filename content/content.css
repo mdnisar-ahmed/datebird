@@ -1,0 +1,155 @@
+@import url("../shared/theme.css");
+/* Loaded inside the extension's Shadow DOM (see content.js), so portal styles cannot reach it. */
+:host { all: initial; }
+
+.db-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 190px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--db-saffron);
+  color: var(--db-ink);
+  font-family: var(--db-font);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: var(--db-shadow);
+}
+.db-btn:hover { filter: brightness(1.05); }
+.db-btn:active { transform: translateY(1px); }
+
+.db-title { white-space: nowrap; }
+
+.db-sub {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.9;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 96px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 320px;
+  pointer-events: none;
+}
+
+.db-toast {
+  background: #0f172a;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
+}
+
+/* ---------- Schedule widget (R5): 300 px card, or a collapsed pill with a countdown ring ---------- */
+.db-hidden { display: none !important; }
+.db-panel-wrap { display: flex; flex-direction: column; gap: 8px; width: 300px; font-family: var(--db-font); color: var(--db-ink); }
+.db-card { background: var(--db-card); border: 1px solid var(--db-line); border-radius: var(--db-radius); padding: 12px 14px; box-shadow: var(--db-shadow); font-size: 13px; }
+.db-header { display: flex; justify-content: space-between; align-items: center; cursor: move; user-select: none; margin-bottom: 8px; }
+.db-title-text { font-weight: 800; font-size: 14px; display: flex; align-items: center; }
+.db-icon-btn { border: 1px solid var(--db-line); background: var(--db-paper); color: var(--db-ink); width: 26px; height: 26px; border-radius: var(--db-radius-sm); cursor: pointer; font-size: 16px; line-height: 1; }
+.db-icon-btn:disabled, .db-check:disabled { opacity: 0.5; cursor: not-allowed; }
+.db-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.db-chip { border: 1px solid var(--db-line); background: var(--db-paper); color: var(--db-muted); border-radius: 8px; padding: 4px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.db-chip.on { background: var(--db-saffron); border-color: var(--db-saffron); color: var(--db-ink); }
+.db-hr { border: 0; border-top: 1px solid var(--db-line); margin: 10px 0; }
+.db-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.db-profile { font-weight: 700; }
+.db-badge { background: color-mix(in srgb, var(--db-saffron) 22%, transparent); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+.db-range { color: var(--db-muted); font-weight: 700; font-size: 12px; }
+.db-clock { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--db-ink); }
+.db-actions { display: flex; flex-direction: column; gap: 6px; }
+.db-buttons { display: flex; gap: 8px; align-items: center; }
+.db-check { flex: 1; border: 0; border-radius: 999px; background: var(--db-saffron); color: var(--db-ink); font: inherit; font-weight: 800; padding: 10px; cursor: pointer; }
+.db-recheck { width: 42px; height: 40px; font-size: 18px; }
+.db-status { font-weight: 700; }
+.db-status.success { color: var(--db-good); }
+.db-status.warn { color: var(--db-warn); }
+.db-status.error { color: var(--db-bad); }
+.db-last { color: var(--db-muted); font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+.db-recent-row { font-variant-numeric: tabular-nums; }
+
+/* Collapsed pill: logo, countdown ring, time. Drag it anywhere; a click expands it. */
+.db-collapsed {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px 6px 6px; border-radius: 999px; cursor: pointer; user-select: none;
+  background: var(--db-card); color: var(--db-ink); border: 1px solid var(--db-line);
+  box-shadow: var(--db-shadow); font-family: var(--db-font); font-size: 13px; font-weight: 800;
+}
+.db-collapsed:focus-visible { outline: 2px solid var(--db-saffron); outline-offset: 2px; }
+.db-ring { width: 36px; height: 36px; transform: rotate(-90deg); flex-shrink: 0; }
+.db-ring-track { fill: none; stroke: var(--db-line); stroke-width: 3; }
+.db-ring-fill { fill: none; stroke: var(--db-saffron); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .6s linear; }
+.db-collapsed .db-logo { width: 18px; height: 18px; margin: 0; }
+.db-pill-text { font-variant-numeric: tabular-nums; }
+
+/* ---------- Found-slot controls (Phase 8) ---------- */
+.db-dismiss, .db-resume { width: 100%; border: 0; border-radius: 10px; font: inherit; font-weight: 700; padding: 9px; cursor: pointer; margin-top: 4px; }
+.db-dismiss { background: #b91c1c; color: #ffffff; }
+.db-resume { background: #ffffff; color: #0f172a; border: 1.5px solid #0f172a; }
+.db-dismiss[hidden], .db-resume[hidden], .db-recovery[hidden] { display: none; }
+
+/* ---------- Recovery (Phase 9): amber ---------- */
+.db-recovery { width: 100%; border: 0; border-radius: 10px; font: inherit; font-weight: 700; padding: 9px; cursor: pointer; margin-top: 4px; background: #f59e0b; color: #1f2937; }
+
+/* ---------- Waiting room badge (Phase 11) ---------- */
+.db-waiting { position: fixed; top: 12px; right: 12px; z-index: 2147483646; background: #1e3a8a; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3); }
+
+/* ---------- Scheduler state line (Part A) ---------- */
+.db-sched { font-weight: 600; font-size: 12.5px; color: #1e3a8a; }
+
+/* Go to Submit (Part D, option 1): focuses the portal's Submit control. Never clicks it. */
+.db-goto { width: 100%; border: 0; border-radius: 10px; font: inherit; font-weight: 700; padding: 9px; cursor: pointer; margin-top: 4px; background: #4f46e5; color: #ffffff; }
+.db-goto[hidden] { display: none; }
+
+/* ---------- Login panel (Part F) ---------- */
+.db-login-panel { position: fixed; right: 16px; bottom: 16px; width: 260px; z-index: 2147483647; display: flex; flex-direction: column; gap: 8px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.db-login-panel .db-btn { position: relative; right: auto; bottom: auto; min-width: 0; width: 100%; }
+.db-btn:disabled { opacity: 0.65; cursor: default; }
+.db-btn.db-pulse { animation: db-pulse 0.75s ease-in-out 4; }
+@keyframes db-pulse {
+  0%, 100% { box-shadow: var(--db-shadow); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--db-saffron) 45%, transparent); }
+}
+.db-profile-select { font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+.db-profile-select[hidden] { display: none; }
+.db-hint { background: #0f172a; color: #ffffff; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3); }
+.db-hint[hidden] { display: none; }
+
+/* ---------- Manual and window lines (G2) ---------- */
+.db-next { font-size: 12px; color: #334155; font-weight: 600; }
+.db-window { font-size: 12px; color: #1e3a8a; }
+
+/* ---------- Timeout box and recovery (Part H): amber, like the SDH warning ---------- */
+.db-timeout { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 10px; padding: 10px; color: #78350f; font-size: 12.5px; line-height: 1.4; }
+.db-timeout[hidden] { display: none; }
+.db-timeout-buttons { display: flex; gap: 6px; margin-top: 8px; }
+.db-timeout-open, .db-timeout-retry { flex: 1; border-radius: 8px; font: inherit; font-weight: 700; padding: 7px; cursor: pointer; border: 0; }
+.db-timeout-open { background: #f59e0b; color: #1f2937; }
+.db-timeout-retry { background: #ffffff; color: #0f172a; border: 1px solid #0f172a; }
+.db-timeout-retry:disabled, .db-timeout-open:disabled { opacity: 0.5; cursor: default; }
+
+/* On-page logo (R2) */
+.db-logo { width: 18px; height: 18px; vertical-align: middle; margin-right: 6px; display: inline-block; }

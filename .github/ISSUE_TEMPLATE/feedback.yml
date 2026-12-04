@@ -1,0 +1,19 @@
+name: Feedback or idea
+description: Tell us what would make Datebird better
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please do not include personal details (usernames, passwords, security answers).
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?

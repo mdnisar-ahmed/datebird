@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Schedule</title>
+  <link rel="stylesheet" href="/vendor/jquery-ui.min.css">
+  <style>
+    .db-available a { border: 2px solid #2e7d32 !important; }
+    .ui-datepicker-calendar td span { border: 2px solid #c62828; color: #888; }
+    #errorBanner { background: #d32f2f; color: #fff; padding: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <h1>Schedule</h1>
+  <label>OFC Post
+    <select id="post_select">
+      <option value="">Select post</option>
+      <option value="3f6bf614-b0db-ec11-a7b4-001dd80234f6">CHENNAI VAC</option>
+      <option value="436bf614-b0db-ec11-a7b4-001dd80234f6">HYDERABAD VAC</option>
+      <option value="466bf614-b0db-ec11-a7b4-001dd80234f6">KOLKATA VAC</option>
+      <option value="486bf614-b0db-ec11-a7b4-001dd80234f6">MUMBAI VAC</option>
+      <option value="4a6bf614-b0db-ec11-a7b4-001dd80234f6">NEW DELHI VAC</option>
+    </select>
+  </label>
+  <div id="errorBanner" role="alert"></div>
+  <div id="noslotsHolder"></div>
+  <div id="datepicker"></div>
+  <table id="times">
+    <thead><tr><th>Date (MM/DD/YYYY)</th><th>Time</th><th>Availability</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="result" role="status"></p>
+  <input type="submit" class="btn-atlas btn-atlas-submit pull-right" id="submitbtn"
+         value="Submit" onclick="onClickSubmit();" disabled="" style="opacity: 0.5;">
+  <script src="/vendor/jquery.min.js"></script>
+  <script src="/vendor/jquery-ui.min.js"></script>
+  <script src="/schedule.js"></script>
+</body>
+</html>

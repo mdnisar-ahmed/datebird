@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output (release folders and test builds)
+dist-*/
+*.zip
+
+# Environment and local secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Test output
+test-results/
+playwright-report/
+
+# Local profile exports and scratch files
+*.profile.json
+profiles-export*.json
+history-export*.csv
+.DS_Store

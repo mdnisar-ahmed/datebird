@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build the public release (never the personal build)
+        run: npm run build:public
+
+      - name: Zip the public build
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cd dist-public
+          zip -r "../datebird-v${VERSION}.zip" .
+
+      - name: Attach to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "datebird-v${GITHUB_REF_NAME#v}.zip" \
+            --title "Datebird $GITHUB_REF_NAME" --notes-file CHANGELOG.md

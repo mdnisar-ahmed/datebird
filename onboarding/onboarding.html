@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Datebird</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="onboarding.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <img src="../assets/logo.svg" width="48" height="48" alt="">
+      <div>
+        <h1>Welcome to Datebird</h1>
+        <p class="tagline">Your visa appointment lookout.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>What Datebird does</h2>
+      <ul>
+        <li>Fills in your sign-in and security answers on the visa portal when you press <strong>Fill Credentials</strong>.</li>
+        <li>Can check the schedule page for open dates in your range, one location at a time, when you press Check Now or during the release windows you choose.</li>
+        <li>Tells you when a slot in your range appears. It never books a slot for you: you choose and submit it yourself.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Your data stays on this computer</h2>
+      <p>Your profiles, settings and check history are saved in your browser's extension storage. Datebird does not send them to any server, and it has no account and no tracking. See the <a id="privacyLink" href="../docs/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</p>
+    </section>
+
+    <section class="card warn-card">
+      <h2>Please read before you use it</h2>
+      <p>The visa portal's terms and usage limits apply to you. Automated checking can trigger <strong>rate limits (error 1015)</strong>, timeouts or a locked session. You may lose a session or need to start again. Datebird does not solve CAPTCHAs, waiting rooms or authentication challenges, and you complete those yourself.</p>
+      <p>Datebird is an independent tool. It is not affiliated with the U.S. Department of State, CGI Federal, or any embassy.</p>
+    </section>
+
+    <div class="actions">
+      <label class="ack">
+        <input type="checkbox" id="ack">
+        <span>I have read this and I use Datebird at my own risk.</span>
+      </label>
+      <button id="continueBtn" class="btn btn-primary" type="button" disabled>I understand, continue</button>
+      <p id="doneMsg" class="done hidden">All set. Open the Datebird icon in the toolbar to sign in and set up your profile.</p>
+      <p class="small">
+        <a id="feedbackLink" href="#" target="_blank" rel="noopener">Send feedback</a> ·
+        <button id="deleteBtn" class="link danger" type="button">Delete all my data</button>
+      </p>
+      <p id="deleteMsg" class="done hidden"></p>
+    </div>
+  </main>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/defaults.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="onboarding.js"></script>
+</body>
+</html>
